@@ -9,6 +9,7 @@ import com.numberclash.game.CardSelectionState
 import com.numberclash.game.CardType
 import com.numberclash.game.Direction
 import com.numberclash.game.GameManager
+import com.numberclash.game.MoveResult
 import com.numberclash.game.MatchFinishReason
 import com.numberclash.game.MatchPhase
 import com.numberclash.game.MatchWinner
@@ -34,6 +35,19 @@ data class PlayerBoardUiState(
     val confused: Boolean,
 )
 
+enum class FeedbackKind {
+    Move,
+    Merge,
+    BigMerge,
+    Milestone,
+}
+
+data class GameUiFeedback(
+    val nonce: Long,
+    val kind: FeedbackKind,
+    val message: String,
+)
+
 data class MatchUiState(
     val phase: MatchPhase,
     val remainingSeconds: Int,
@@ -42,6 +56,7 @@ data class MatchUiState(
     val winner: MatchWinner?,
     val finishReason: MatchFinishReason?,
     val cardSelection: CardSelectionState?,
+    val feedback: GameUiFeedback? = null,
 )
 
 class GameViewModel : ViewModel() {
@@ -52,14 +67,22 @@ class GameViewModel : ViewModel() {
 
     private var matchTicker: Job? = null
 
-    fun onPlayerOneMove(direction: Direction) {
-        gameManager.movePlayerOne(direction) ?: return
-        uiState = buildUiState()
+    fun onPlayerOneMove(direction: Direction): Boolean {
+        val result = gameManager.movePlayerOne(direction) ?: return false
+        uiState = buildUiState(feedbackFromMove(result))
+        return true
     }
 
-    fun onPlayerTwoMove(direction: Direction) {
-        gameManager.movePlayerTwo(direction) ?: return
-        uiState = buildUiState()
+    fun onPlayerTwoMove(direction: Direction): Boolean {
+        val result = gameManager.movePlayerTwo(direction) ?: return false
+        uiState = buildUiState(feedbackFromMove(result))
+        return true
+    }
+
+    fun clearFeedback() {
+        if (uiState.feedback != null) {
+            uiState = uiState.copy(feedback = null)
+        }
     }
 
     fun onSelectCard(card: CardType) {
@@ -116,7 +139,7 @@ class GameViewModel : ViewModel() {
         super.onCleared()
     }
 
-    private fun buildUiState(): MatchUiState {
+    private fun buildUiState(feedback: GameUiFeedback? = null): MatchUiState {
         return MatchUiState(
             phase = gameManager.phase,
             remainingSeconds = gameManager.remainingSeconds,
@@ -125,7 +148,35 @@ class GameViewModel : ViewModel() {
             winner = gameManager.resolveWinner(),
             finishReason = gameManager.finishReason,
             cardSelection = gameManager.cardSelection,
+            feedback = feedback,
         )
+    }
+
+    private fun feedbackFromMove(result: MoveResult): GameUiFeedback? {
+        if (!result.moved) return null
+        val nonce = System.nanoTime()
+        if (result.newMilestoneValues.isNotEmpty()) {
+            return GameUiFeedback(
+                nonce = nonce,
+                kind = FeedbackKind.Milestone,
+                message = "Milestone! Card pick unlocked",
+            )
+        }
+        if (result.scoreGained >= 64) {
+            return GameUiFeedback(
+                nonce = nonce,
+                kind = FeedbackKind.BigMerge,
+                message = "+${result.scoreGained} · Big merge!",
+            )
+        }
+        if (result.scoreGained > 0) {
+            return GameUiFeedback(
+                nonce = nonce,
+                kind = FeedbackKind.Merge,
+                message = "+${result.scoreGained}",
+            )
+        }
+        return null
     }
 
     private fun buildPlayerUi(player: PlayerSlot): PlayerBoardUiState {

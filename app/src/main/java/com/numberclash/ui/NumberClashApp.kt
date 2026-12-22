@@ -5,12 +5,15 @@ import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.numberclash.ui.audio.LocalGameAudio
+import com.numberclash.ui.audio.RememberGameAudio
 import com.numberclash.multiplayer.BluetoothPermissions
 import com.numberclash.multiplayer.MultiplayerViewModel
 import com.numberclash.ui.multiplayer.BluetoothLobbyScreen
@@ -27,7 +30,9 @@ fun NumberClashApp() {
     var screen by remember { mutableStateOf(RootScreen.Home) }
     val localVm: GameViewModel = viewModel()
 
+    val gameAudio = RememberGameAudio()
     EdgeToEdgeContent {
+    CompositionLocalProvider(LocalGameAudio provides gameAudio) {
     when (screen) {
         RootScreen.Home -> HomeMenuScreen(
             onLocalPlay = { screen = RootScreen.Local },
@@ -46,10 +51,12 @@ fun NumberClashApp() {
             onSelectCard = localVm::onSelectCard,
             onPlayerOneActivateCard = localVm::onActivatePlayerOneCard,
             onPlayerTwoActivateCard = localVm::onActivatePlayerTwoCard,
+            onClearFeedback = localVm::clearFeedback,
         )
         RootScreen.BluetoothLobby -> BluetoothMultiplayerRoute(
             onHome = { screen = RootScreen.Home },
         )
+    }
     }
     }
 }

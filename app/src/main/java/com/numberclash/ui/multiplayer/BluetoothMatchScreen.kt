@@ -24,10 +24,13 @@ import com.numberclash.game.MatchPhase
 import com.numberclash.game.PlayerSlot
 import com.numberclash.multiplayer.BluetoothMatchUiState
 import com.numberclash.ui.CardSelectionOverlay
+import com.numberclash.ui.MatchEndPresentation
 import com.numberclash.ui.MatchEndScreen
 import com.numberclash.ui.MatchUiState
-import com.numberclash.ui.NumberClashBackground
 import com.numberclash.ui.PlayerBoardUiState
+import com.numberclash.ui.components.AnimatedScoreText
+import com.numberclash.ui.components.BoardFeedbackEffect
+import com.numberclash.ui.components.NumberClashBoardSize
 
 private val HostAccent = Color(0xFF3D7CFF)
 private val GuestAccent = Color(0xFFFF3D5C)
@@ -54,9 +57,13 @@ fun BluetoothMatchScreen(
                 state = legacy,
                 onPlayAgain = onLeave,
                 onMainMenu = onLeave,
+                presentation = MatchEndPresentation.Bluetooth(
+                    isHost = state.isHost,
+                    opponentName = state.opponentName,
+                ),
             )
         }
-        else -> Box(Modifier.fillMaxSize().background(NumberClashBackground)) {
+        else -> Box(Modifier.fillMaxSize()) {
             Column(
                 Modifier
                     .fillMaxSize()
@@ -185,7 +192,7 @@ private fun OpponentMiniBoardSection(
                 frozen = false,
                 inputEnabled = false,
                 onMove = {},
-                size = BluetoothBoardSize.Compact,
+                size = NumberClashBoardSize.Compact,
             )
         }
     }
@@ -200,6 +207,7 @@ private fun YourBoardSection(
 ) {
     val canSwipe = inputEnabled && !board.frozen
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        BoardFeedbackEffect(cells = board.cells, enabled = canSwipe)
         Row(
             Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -214,12 +222,20 @@ private fun YourBoardSection(
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 14.sp,
             )
-            Text(
-                "Score ${board.score}",
-                color = Color.White,
-                fontWeight = FontWeight.Medium,
-                fontSize = 14.sp,
-            )
+            Row {
+                Text(
+                    "Score ",
+                    color = Color.White,
+                    fontWeight = FontWeight.Medium,
+                    fontSize = 14.sp,
+                )
+                AnimatedScoreText(
+                    score = board.score,
+                    color = Color.White,
+                    fontWeight = FontWeight.Medium,
+                    fontSize = 14.sp,
+                )
+            }
         }
         if (board.activeEffects.isNotEmpty()) {
             Text(
@@ -236,7 +252,7 @@ private fun YourBoardSection(
             frozen = board.frozen,
             inputEnabled = canSwipe,
             onMove = onMove,
-            size = BluetoothBoardSize.Full,
+            size = NumberClashBoardSize.Full,
         )
     }
 }
