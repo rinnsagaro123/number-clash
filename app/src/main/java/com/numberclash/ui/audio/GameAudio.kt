@@ -18,6 +18,7 @@ enum class GameSound {
     Defeat,
     Draw,
     Invalid,
+    TimedEvent,
 }
 
 class GameAudio(context: Context) {
@@ -61,6 +62,10 @@ class GameAudio(context: Context) {
             GameSound.Invalid -> {
                 tone = ToneGenerator.TONE_PROP_NACK
                 durationMs = 40
+            }
+            GameSound.TimedEvent -> {
+                tone = ToneGenerator.TONE_CDMA_ALERT_NETWORK_LITE
+                durationMs = 100
             }
         }
         toneGenerator.startTone(tone, durationMs)

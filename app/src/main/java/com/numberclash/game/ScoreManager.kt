@@ -11,6 +11,10 @@ class ScoreManager {
         }
     }
 
+    fun addBonus(points: Int) {
+        if (points > 0) totalScore += points
+    }
+
     fun reset() {
         totalScore = 0
     }

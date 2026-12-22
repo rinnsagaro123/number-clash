@@ -57,6 +57,8 @@ data class MatchUiState(
     val finishReason: MatchFinishReason?,
     val cardSelection: CardSelectionState?,
     val feedback: GameUiFeedback? = null,
+    val cardMysteryHint: String = "",
+    val timedEventBanner: String? = null,
 )
 
 class GameViewModel : ViewModel() {
@@ -69,14 +71,26 @@ class GameViewModel : ViewModel() {
 
     fun onPlayerOneMove(direction: Direction): Boolean {
         val result = gameManager.movePlayerOne(direction) ?: return false
-        uiState = buildUiState(feedbackFromMove(result))
+        uiState = buildUiState(moveFeedback(result))
         return true
     }
 
     fun onPlayerTwoMove(direction: Direction): Boolean {
         val result = gameManager.movePlayerTwo(direction) ?: return false
-        uiState = buildUiState(feedbackFromMove(result))
+        uiState = buildUiState(moveFeedback(result))
         return true
+    }
+
+    private fun moveFeedback(result: MoveResult): GameUiFeedback? =
+        feedbackFromMove(result) ?: revealFeedback()
+
+    private fun revealFeedback(): GameUiFeedback? {
+        val tier = gameManager.takeMilestoneReveal() ?: return null
+        return GameUiFeedback(
+            nonce = System.nanoTime(),
+            kind = FeedbackKind.Milestone,
+            message = "Secret tier $tier — card pick!",
+        )
     }
 
     fun clearFeedback() {
@@ -149,12 +163,27 @@ class GameViewModel : ViewModel() {
             finishReason = gameManager.finishReason,
             cardSelection = gameManager.cardSelection,
             feedback = feedback,
+            cardMysteryHint = if (gameManager.phase == MatchPhase.Running ||
+                gameManager.phase == MatchPhase.CardSelection
+            ) {
+                gameManager.cardMysteryHintLineCombined()
+            } else {
+                ""
+            },
+            timedEventBanner = gameManager.timedEventBanner(),
         )
     }
 
     private fun feedbackFromMove(result: MoveResult): GameUiFeedback? {
         if (!result.moved) return null
         val nonce = System.nanoTime()
+        if (result.mysteryGiftsMerged > 0) {
+            return GameUiFeedback(
+                nonce = nonce,
+                kind = FeedbackKind.Milestone,
+                message = "Mystery ? merged — card pick!",
+            )
+        }
         if (result.newMilestoneValues.isNotEmpty()) {
             return GameUiFeedback(
                 nonce = nonce,

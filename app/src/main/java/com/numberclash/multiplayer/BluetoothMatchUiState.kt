@@ -38,4 +38,5 @@ data class BluetoothMatchUiState(
     val winner: MatchWinner?,
     val finishReason: MatchFinishReason?,
     val statusLine: String,
+    val timedEventBanner: String? = null,
 )

@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.sp
 import com.numberclash.game.CardCategory
 import com.numberclash.game.CardSelectionState
 import com.numberclash.game.CardType
+import com.numberclash.game.GameConfig
 import com.numberclash.game.PlayerSlot
 
 @Composable
@@ -47,8 +48,13 @@ fun CardSelectionOverlay(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
+        val headline = if (state.milestoneValue == GameConfig.MYSTERY_PICK_MILESTONE) {
+            "Mystery gift — pick a card!"
+        } else {
+            "Secret tier revealed: ${state.milestoneValue}!"
+        }
         Text(
-            text = "$playerLabel reached ${state.milestoneValue}!",
+            text = headline,
             color = accent,
             fontWeight = FontWeight.Bold,
             fontSize = 20.sp,
@@ -56,7 +62,7 @@ fun CardSelectionOverlay(
         )
         Spacer(modifier = Modifier.height(8.dp))
         Text(
-            text = "Pick a card · ${state.secondsRemaining}s",
+            text = "Pick a card · ${state.secondsRemaining}s / ${GameConfig.CARD_SELECTION_SECONDS}s",
             color = Color.White.copy(alpha = 0.85f),
             fontSize = 16.sp,
         )
@@ -109,7 +115,7 @@ private fun CardOfferChip(
     ) {
         Text(card.displayName, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp)
         Text(
-            card.description,
+            card.effectSummary(),
             color = Color.White.copy(alpha = 0.7f),
             fontSize = 11.sp,
             textAlign = TextAlign.Center,

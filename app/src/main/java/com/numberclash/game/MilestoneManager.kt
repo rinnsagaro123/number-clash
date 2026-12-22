@@ -1,21 +1,67 @@
 package com.numberclash.game
 
 class MilestoneManager {
-    private val claimedByValue = mutableMapOf<Int, PlayerSlot>()
+    private var schedule: CardMilestoneSchedule = CardMilestoneSchedule(
+        personalTargets = emptyMap(),
+        globalTargets = emptySet(),
+    )
+    private val globalClaimed = mutableMapOf<Int, PlayerSlot>()
+    private val personalClaimed = mutableSetOf<PersonalClaim>()
 
-    fun reset() {
-        claimedByValue.clear()
+    var lastRevealedTier: Int? = null
+        private set
+
+    fun reset(schedule: CardMilestoneSchedule) {
+        this.schedule = schedule
+        globalClaimed.clear()
+        personalClaimed.clear()
+        lastRevealedTier = null
     }
 
-    /**
-     * @return The claiming player if this milestone was unclaimed; null if already taken.
-     */
     fun tryClaim(milestoneValue: Int, player: PlayerSlot): PlayerSlot? {
-        if (milestoneValue !in BoardManager.MILESTONE_VALUES) return null
-        if (claimedByValue.containsKey(milestoneValue)) return null
-        claimedByValue[milestoneValue] = player
+        if (milestoneValue !in BoardManager.MILESTONE_CANDIDATE_VALUES) return null
+        return if (schedule.isPersonalTarget(player, milestoneValue)) {
+            tryClaimPersonal(milestoneValue, player)
+        } else if (schedule.isGlobalTarget(milestoneValue)) {
+            tryClaimGlobal(milestoneValue, player)
+        } else {
+            null
+        }
+    }
+
+    fun globalClaimedBy(milestoneValue: Int): PlayerSlot? = globalClaimed[milestoneValue]
+
+    fun remainingPersonal(player: PlayerSlot): Int {
+        val total = schedule.personalTargetCount(player)
+        val claimed = personalClaimed.count { it.player == player }
+        return (total - claimed).coerceAtLeast(0)
+    }
+
+    fun remainingGlobal(): Int {
+        val claimed = globalClaimed.size
+        return (schedule.globalTargetCount() - claimed).coerceAtLeast(0)
+    }
+
+    fun consumeRevealFlash(): Int? {
+        val value = lastRevealedTier
+        lastRevealedTier = null
+        return value
+    }
+
+    private fun tryClaimPersonal(milestoneValue: Int, player: PlayerSlot): PlayerSlot? {
+        val key = PersonalClaim(player, milestoneValue)
+        if (key in personalClaimed) return null
+        personalClaimed.add(key)
+        lastRevealedTier = milestoneValue
         return player
     }
 
-    fun claimedBy(milestoneValue: Int): PlayerSlot? = claimedByValue[milestoneValue]
+    private fun tryClaimGlobal(milestoneValue: Int, player: PlayerSlot): PlayerSlot? {
+        if (globalClaimed.containsKey(milestoneValue)) return null
+        globalClaimed[milestoneValue] = player
+        lastRevealedTier = milestoneValue
+        return player
+    }
+
+    private data class PersonalClaim(val player: PlayerSlot, val value: Int)
 }

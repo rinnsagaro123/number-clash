@@ -13,7 +13,7 @@ Competitive 1v1 number-merging puzzle (2048-style) for Android through **Phase 4
 |--------|------|
 | `BoardManager` | Grid, moves, spawns, shuffle/upgrade |
 | `TileEngine` | Line slide + merge (with block cells) |
-| `MilestoneManager` | First-to-reach milestone ownership |
+| `MilestoneManager` | Per-match secret tier schedule (personal + global races) |
 | `CardManager` | Card offers + inventory (max 4) |
 | `AbilityManager` | Boost/attack durations and effects |
 | `CompetitiveMatch` | Match flow, pause, card pick queue |
@@ -32,7 +32,7 @@ Open the project in Android Studio (Ladybug or newer), sync Gradle, run on a dev
 
 1. **Main menu** — Start a 2:00 match.
 2. **Play** — Both players swipe; HUD shows timer and scores.
-3. **Milestones** (32, 64, …) — First player to create a milestone gets a **10s card pick** (match paused; random pick on timeout). Choose **one of two** cards (one boost, one attack).
+3. **Cards** — Hidden merge tiers per match; merge **?** gifts for surprise picks; **10s** pick window. **Clock events** at **2:00, 1:30, 1:00, 0:30** (random buffs, catch-up twists; hint at 1:30). HUD shows secret counts only.
 4. **Cards** — Milestone picks **activate immediately** (boosts on you, attacks on your opponent).
 5. **Results** — Highest score wins; see Phase 2 rules for no-move / board-lock forfeits.
 
@@ -41,15 +41,15 @@ Open the project in Android Studio (Ladybug or newer), sync Gradle, run on a dev
 | Boost | Effect |
 |--------|--------|
 | 2× Points | Double merge score for 10s |
-| Quick | Chain moves without spawn between pairs for 5s |
+| Quick | Chain moves without spawn between pairs for 7s |
 | Upgrade | Double your highest tile |
 | Lucky | Next spawn uses 4/8 instead of 2/4 |
 
 | Attack | Effect |
 |--------|--------|
-| Freeze | Opponent cannot swipe for 2s |
-| Block | Block a random empty cell for 5s |
-| Confuse | Opponent controls reversed for 3s |
+| Freeze | Opponent cannot swipe for 4s |
+| Block | Block a random empty cell for 7s |
+| Confuse | Opponent controls reversed for 5s |
 | Shuffle | Reshuffle opponent tiles (same values) |
 
 ## Roadmap

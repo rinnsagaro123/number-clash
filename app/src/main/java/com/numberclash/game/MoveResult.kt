@@ -5,4 +5,5 @@ data class MoveResult(
     val scoreGained: Int,
     val highestTile: Int,
     val newMilestoneValues: List<Int>,
+    val mysteryGiftsMerged: Int = 0,
 )

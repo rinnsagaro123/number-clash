@@ -20,6 +20,7 @@ class AbilityManager(
     private val confused = mutableMapOf(PlayerSlot.One to 0, PlayerSlot.Two to 0)
     private val luckySpawns = mutableMapOf(PlayerSlot.One to 0, PlayerSlot.Two to 0)
     private val skipNextSpawn = mutableMapOf(PlayerSlot.One to false, PlayerSlot.Two to false)
+    private val nextMergeBonus = mutableMapOf(PlayerSlot.One to 0, PlayerSlot.Two to 0)
     private val blocks = mutableMapOf(PlayerSlot.One to mutableListOf<BlockCell>(), PlayerSlot.Two to mutableListOf())
 
     fun reset() {
@@ -28,6 +29,8 @@ class AbilityManager(
         }
         skipNextSpawn[PlayerSlot.One] = false
         skipNextSpawn[PlayerSlot.Two] = false
+        nextMergeBonus[PlayerSlot.One] = 0
+        nextMergeBonus[PlayerSlot.Two] = 0
         blocks.values.forEach { it.clear() }
     }
 
@@ -78,6 +81,30 @@ class AbilityManager(
         if (remaining <= 0) return false
         luckySpawns[player] = remaining - 1
         return true
+    }
+
+    fun addLuckySpawn(player: PlayerSlot, uses: Int) {
+        luckySpawns[player] = (luckySpawns[player] ?: 0) + uses
+    }
+
+    fun extendDoublePoints(player: PlayerSlot, seconds: Int) {
+        doublePoints[player] = maxOf(doublePoints[player] ?: 0, seconds)
+    }
+
+    fun extendQuickMove(player: PlayerSlot, seconds: Int) {
+        quickMove[player] = maxOf(quickMove[player] ?: 0, seconds)
+    }
+
+    fun addNextMergeBonus(player: PlayerSlot, points: Int) {
+        nextMergeBonus[player] = (nextMergeBonus[player] ?: 0) + points
+    }
+
+    fun consumeNextMergeBonus(player: PlayerSlot): Int {
+        val bonus = nextMergeBonus[player] ?: 0
+        if (bonus > 0) {
+            nextMergeBonus[player] = 0
+        }
+        return bonus
     }
 
     fun luckySpawnValue(base: Int): Int = when (base) {

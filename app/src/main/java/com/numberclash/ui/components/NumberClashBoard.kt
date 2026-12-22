@@ -141,7 +141,13 @@ private fun NumberTileCell(
                 fontWeight = FontWeight.Bold,
                 fontSize = if (compact) 11.sp else 22.sp,
             )
-            value != 0 -> Text(
+            value == GameConfig.CELL_MYSTERY_GIFT -> Text(
+                "?",
+                color = Color(0xFFFFE566),
+                fontWeight = FontWeight.ExtraBold,
+                fontSize = if (compact) 12.sp else 20.sp,
+            )
+            value > 0 -> Text(
                 text = value.toString(),
                 color = tileTextColor(value),
                 fontWeight = FontWeight.ExtraBold,
@@ -154,6 +160,9 @@ private fun NumberTileCell(
 
 private fun tileBrush(value: Int, accent: Color): Brush {
     if (value == 0) return Brush.linearGradient(listOf(CellEmpty, CellEmpty))
+    if (value == GameConfig.CELL_MYSTERY_GIFT) {
+        return Brush.verticalGradient(listOf(Color(0xFF6B4FA2), Color(0xFF3D2D66)))
+    }
     if (value == GameConfig.CELL_BLOCKED) return Brush.linearGradient(listOf(BlockCell, BlockCell.copy(alpha = 0.85f)))
     val top = accent.copy(alpha = when {
         value >= 1024 -> 1f

@@ -76,7 +76,7 @@ fun MatchStartScreen(
         )
         Spacer(modifier = Modifier.height(32.dp))
         Text(
-            text = "Reach milestones first to pick a card — it activates right away. Boosts help you; attacks disrupt your opponent. Highest score wins when time is up.",
+            text = "Secret tile tiers, ? gifts on the board, and clock events every 0:30. Cards activate right away. Highest score wins when time is up.",
             color = Color.White.copy(alpha = 0.65f),
             fontSize = 14.sp,
             textAlign = TextAlign.Center,

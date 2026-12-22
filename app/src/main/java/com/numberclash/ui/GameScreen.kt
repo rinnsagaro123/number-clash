@@ -30,6 +30,7 @@ import com.numberclash.ui.components.AnimatedScoreText
 import com.numberclash.ui.components.BoardFeedbackEffect
 import com.numberclash.ui.components.NumberClashBoard
 import com.numberclash.ui.components.PlayerFeedbackToast
+import com.numberclash.ui.components.TimedEventFeedbackEffect
 
 private val Background = NumberClashBackground
 private val PlayerOneAccent = Color(0xFF3D7CFF)
@@ -54,6 +55,7 @@ fun GameScreen(
             onBluetoothPlay = null,
         )
         MatchPhase.Running, MatchPhase.CardSelection -> Box(Modifier.fillMaxSize()) {
+            TimedEventFeedbackEffect(state.timedEventBanner)
             ActiveMatchScreen(
                 state = state,
                 boardsPaused = state.phase == MatchPhase.CardSelection,
@@ -105,6 +107,25 @@ private fun ActiveMatchScreen(
             playerTwoLeading = p2Leading,
             paused = boardsPaused,
         )
+        if (state.cardMysteryHint.isNotBlank()) {
+            Text(
+                state.cardMysteryHint,
+                color = Color(0xFFFFB84D).copy(alpha = 0.9f),
+                fontSize = 11.sp,
+                modifier = Modifier.fillMaxWidth(),
+                textAlign = TextAlign.Center,
+            )
+        }
+        state.timedEventBanner?.let { banner ->
+            Text(
+                banner,
+                color = Color(0xFF7CFF9E),
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 12.sp,
+                modifier = Modifier.fillMaxWidth(),
+                textAlign = TextAlign.Center,
+            )
+        }
 
         PlayerSection(
             title = "Player 1",

@@ -22,10 +22,16 @@ class BoardManager(
         var max = 0
         for (row in cells) {
             for (value in row) {
-                if (value > 0 && value > max) max = value
+                if (value > 0 && value > max) {
+                    max = value
+                }
             }
         }
         return max
+    }
+
+    fun addBonusScore(points: Int) {
+        scoreManager.addBonus(points)
     }
 
     fun emptyCells(): List<Pair<Int, Int>> {
@@ -107,7 +113,7 @@ class BoardManager(
         for (row in 0 until size) {
             for (col in 0 until size) {
                 val value = cells[row][col]
-                if (value <= 0) continue
+                if (value == 0 || value == GameConfig.CELL_BLOCKED) continue
                 if (col + 1 < size && cells[row][col + 1] == value) return true
                 if (row + 1 < size && cells[row + 1][col] == value) return true
             }
@@ -124,6 +130,7 @@ class BoardManager(
         val before = snapshot()
         var totalScoreGain = 0
         val producedValues = mutableListOf<Int>()
+        var mysteryMerges = 0
 
         when (direction) {
             Direction.LEFT -> {
@@ -133,6 +140,7 @@ class BoardManager(
                     cells[row] = result.line
                     totalScoreGain += result.scoreGained
                     producedValues.addAll(result.producedValues)
+                    mysteryMerges += result.mysteryPairsMerged
                 }
             }
             Direction.RIGHT -> {
@@ -142,6 +150,7 @@ class BoardManager(
                     cells[row] = result.line.reversedArray()
                     totalScoreGain += result.scoreGained
                     producedValues.addAll(result.producedValues)
+                    mysteryMerges += result.mysteryPairsMerged
                 }
             }
             Direction.UP -> {
@@ -153,6 +162,7 @@ class BoardManager(
                     }
                     totalScoreGain += result.scoreGained
                     producedValues.addAll(result.producedValues)
+                    mysteryMerges += result.mysteryPairsMerged
                 }
             }
             Direction.DOWN -> {
@@ -164,6 +174,7 @@ class BoardManager(
                     }
                     totalScoreGain += result.scoreGained
                     producedValues.addAll(result.producedValues)
+                    mysteryMerges += result.mysteryPairsMerged
                 }
             }
         }
@@ -187,6 +198,7 @@ class BoardManager(
             scoreGained = if (moved) totalScoreGain * scoreMultiplier.coerceAtLeast(1) else 0,
             highestTile = highestTile(),
             newMilestoneValues = milestonesCreated,
+            mysteryGiftsMerged = if (moved) mysteryMerges else 0,
         )
     }
 
@@ -194,11 +206,12 @@ class BoardManager(
         val empty = emptyCells()
         if (empty.isEmpty()) return false
         val (row, col) = empty[random.nextInt(empty.size)]
-        var value = if (random.nextDouble() < GameConfig.SPAWN_FOUR_PROBABILITY) 4 else 2
-        if (luckySpawnActive) {
-            value = if (value == 2) 4 else 8
+        cells[row][col] = when {
+            random.nextFloat() < GameConfig.MYSTERY_GIFT_SPAWN_CHANCE -> GameConfig.CELL_MYSTERY_GIFT
+            luckySpawnActive -> if (random.nextDouble() < GameConfig.SPAWN_FOUR_PROBABILITY) 8 else 4
+            random.nextDouble() < GameConfig.SPAWN_FOUR_PROBABILITY -> 4
+            else -> 2
         }
-        cells[row][col] = value
         return true
     }
 
@@ -210,8 +223,10 @@ class BoardManager(
     }
 
     companion object {
-        val MILESTONE_VALUES = listOf(32, 64, 128, 256, 512, 1024, 2048, 4096)
+        val MILESTONE_CANDIDATE_VALUES = listOf(
+            32, 48, 64, 96, 128, 192, 256, 384, 512, 1024, 2048, 4096,
+        )
 
-        fun isMilestoneValue(value: Int): Boolean = value in MILESTONE_VALUES
+        fun isMilestoneValue(value: Int): Boolean = value in MILESTONE_CANDIDATE_VALUES
     }
 }

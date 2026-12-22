@@ -1,7 +1,8 @@
 package com.numberclash.game
 
 /**
- * Pure 2048-style line operations. Negative values are immovable block cells.
+ * Pure 2048-style line operations. [GameConfig.CELL_BLOCKED] is immovable.
+ * [GameConfig.CELL_MYSTERY_GIFT] pairs merge into a card pick (no score).
  */
 internal object TileEngine {
 
@@ -9,6 +10,7 @@ internal object TileEngine {
         val line: IntArray,
         val scoreGained: Int,
         val producedValues: List<Int>,
+        val mysteryPairsMerged: Int = 0,
     )
 
     fun slideAndMergeLeft(line: IntArray): LineResult {
@@ -25,14 +27,25 @@ internal object TileEngine {
         }
         var score = 0
         val produced = mutableListOf<Int>()
+        var mysteryPairs = 0
         var index = 0
         while (index < tiles.size - 1) {
-            if (tiles[index] == tiles[index + 1]) {
-                val merged = tiles[index] * 2
-                tiles[index] = merged
-                tiles.removeAt(index + 1)
-                score += merged
-                produced.add(merged)
+            val a = tiles[index]
+            val b = tiles[index + 1]
+            if (a == b) {
+                if (a == GameConfig.CELL_MYSTERY_GIFT) {
+                    tiles.removeAt(index + 1)
+                    tiles.removeAt(index)
+                    mysteryPairs++
+                    continue
+                }
+                if (a != GameConfig.CELL_BLOCKED) {
+                    val merged = a * 2
+                    tiles[index] = merged
+                    tiles.removeAt(index + 1)
+                    score += merged
+                    produced.add(merged)
+                }
             }
             index++
         }
@@ -40,12 +53,13 @@ internal object TileEngine {
         for (i in tiles.indices) {
             result[i] = tiles[i]
         }
-        return LineResult(result, score, produced)
+        return LineResult(result, score, produced, mysteryPairs)
     }
 
     private fun slideLineWithBlocks(line: IntArray): LineResult {
         var totalScore = 0
         val produced = mutableListOf<Int>()
+        var mysteryPairs = 0
         val result = line.copyOf()
         var start = 0
         while (start < line.size) {
@@ -55,6 +69,7 @@ internal object TileEngine {
             val segmentResult = slideLineSimple(segment)
             totalScore += segmentResult.scoreGained
             produced.addAll(segmentResult.producedValues)
+            mysteryPairs += segmentResult.mysteryPairsMerged
             for (i in segmentResult.line.indices) {
                 result[start + i] = segmentResult.line[i]
             }
@@ -65,6 +80,6 @@ internal object TileEngine {
                 line.size
             }
         }
-        return LineResult(result, totalScore, produced)
+        return LineResult(result, totalScore, produced, mysteryPairs)
     }
 }

@@ -14,6 +14,10 @@ class CompetitiveMatch(
     val session = LocalDualBoardSession(seed)
     private val timer = MatchTimer()
     private val milestones = MilestoneManager()
+    private var milestoneSchedule = CardMilestoneSchedule(
+        personalTargets = emptyMap(),
+        globalTargets = emptySet(),
+    )
     private val cards = CardManager(cardRandom)
     val abilities = AbilityManager(Random(rootRandom.nextLong()))
 
@@ -37,6 +41,22 @@ class CompetitiveMatch(
 
     private val cardSelectionQueue = ArrayDeque<Pair<PlayerSlot, Int>>()
     private var decisiveWinner: MatchWinner? = null
+    private val firedTimedEvents = mutableSetOf<Int>()
+    private val timedEventDeck = TimedEventDeck(Random(rootRandom.nextLong()))
+    var timedEventBanner: String? = null
+        private set
+
+    internal fun vagueMilestoneHint(): String = milestoneSchedule.vagueHintLine()
+
+    internal fun trailingPlayer(): PlayerSlot? {
+        val s1 = session.playerOneBoard.score
+        val s2 = session.playerTwoBoard.score
+        return when {
+            s1 < s2 -> PlayerSlot.One
+            s2 < s1 -> PlayerSlot.Two
+            else -> null
+        }
+    }
 
     private fun boards(): Map<PlayerSlot, BoardManager> = mapOf(
         PlayerSlot.One to session.playerOneBoard,
@@ -46,7 +66,8 @@ class CompetitiveMatch(
     fun startMatch() {
         session.reset()
         timer.reset()
-        milestones.reset()
+        milestoneSchedule = CardMilestoneSchedule.generate(cardRandom)
+        milestones.reset(milestoneSchedule)
         cards.reset()
         abilities.reset()
         cardSelectionQueue.clear()
@@ -56,6 +77,10 @@ class CompetitiveMatch(
         decisiveWinner = null
         playerOneValidMoves = 0
         playerTwoValidMoves = 0
+        firedTimedEvents.clear()
+        timedEventBanner = null
+        timedEventDeck.reset()
+        maybeFireTimedEvent(GameConfig.MATCH_DURATION_SECONDS)
     }
 
     fun tickSecond() {
@@ -70,7 +95,8 @@ class CompetitiveMatch(
         phase = MatchPhase.PreMatch
         session.reset()
         timer.reset()
-        milestones.reset()
+        milestoneSchedule = CardMilestoneSchedule.generate(cardRandom)
+        milestones.reset(milestoneSchedule)
         cards.reset()
         abilities.reset()
         cardSelectionQueue.clear()
@@ -79,6 +105,9 @@ class CompetitiveMatch(
         decisiveWinner = null
         playerOneValidMoves = 0
         playerTwoValidMoves = 0
+        firedTimedEvents.clear()
+        timedEventBanner = null
+        timedEventDeck.reset()
     }
 
     fun selectOfferedCard(card: CardType) {
@@ -113,6 +142,18 @@ class CompetitiveMatch(
 
     fun inventory(player: PlayerSlot): List<CardType> = cards.inventory(player)
 
+    fun secretCardsRemainingPersonal(player: PlayerSlot): Int = milestones.remainingPersonal(player)
+
+    fun secretCardsRemainingGlobal(): Int = milestones.remainingGlobal()
+
+    fun takeMilestoneReveal(): Int? = milestones.consumeRevealFlash()
+
+    fun cardMysteryHintLine(forPlayer: PlayerSlot): String {
+        val personal = secretCardsRemainingPersonal(forPlayer)
+        val global = secretCardsRemainingGlobal()
+        return "?? Card secrets · $personal yours · $global races left"
+    }
+
     fun activeEffects(player: PlayerSlot): List<ActiveEffectSnapshot> =
         abilities.snapshots(player)
 
@@ -130,6 +171,10 @@ class CompetitiveMatch(
             luckySpawnActive = useLuckySpawn,
         )
         if (!result.moved) return result
+        val mergeBonus = abilities.consumeNextMergeBonus(player)
+        if (mergeBonus > 0) {
+            board.addBonusScore(mergeBonus)
+        }
         if (suppressSpawn) {
             abilities.clearSkipSpawn(player)
         } else {
@@ -145,8 +190,19 @@ class CompetitiveMatch(
             PlayerSlot.Two -> playerTwoValidMoves++
         }
         handleMilestones(player, result.newMilestoneValues)
+        handleMysteryGifts(player, result.mysteryGiftsMerged)
         evaluatePostMoveDefeat()
         return result
+    }
+
+    private fun handleMysteryGifts(player: PlayerSlot, count: Int) {
+        if (count <= 0) return
+        repeat(count) {
+            cardSelectionQueue.addLast(player to GameConfig.MYSTERY_PICK_MILESTONE)
+        }
+        if (phase == MatchPhase.Running && cardSelection == null && cardSelectionQueue.isNotEmpty()) {
+            beginNextCardSelection()
+        }
     }
 
     private fun handleMilestones(player: PlayerSlot, values: List<Int>) {
@@ -167,17 +223,32 @@ class CompetitiveMatch(
         cardSelection = CardSelectionState(
             player = player,
             milestoneValue = milestone,
-            offers = cards.generateOffer(),
+            offers = cards.generateOffer(trailingPlayer = isTrailing(player)),
             secondsRemaining = GameConfig.CARD_SELECTION_SECONDS,
         )
     }
 
+    private fun isTrailing(player: PlayerSlot): Boolean = trailingPlayer() == player
+
     private fun tickRunningSecond() {
         abilities.tickSecond(boards())
         timer.tick()
+        maybeFireTimedEvent(timer.remainingSeconds)
         if (timer.isExpired) {
             finishByTimer()
         }
+    }
+
+    private fun maybeFireTimedEvent(remainingSeconds: Int) {
+        if (remainingSeconds !in GameConfig.TIMED_EVENT_AT_REMAINING_SECONDS) return
+        if (!firedTimedEvents.add(remainingSeconds)) return
+        val includeHint = remainingSeconds == 90
+        timedEventBanner = TimedEventDirector.resolve(
+            remainingSeconds = remainingSeconds,
+            match = this,
+            deck = timedEventDeck,
+            includeSecretHint = includeHint,
+        )
     }
 
     private fun tickCardSelectionSecond() {

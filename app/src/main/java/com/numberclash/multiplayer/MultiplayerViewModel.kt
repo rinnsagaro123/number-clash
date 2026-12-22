@@ -275,7 +275,8 @@ class MultiplayerViewModel(
             finishReason = StateSyncMapper.toFinishReason(
                 json.optString("finishReason").takeIf { it.isNotBlank() && it != "null" },
             ),
-            statusLine = "",
+            statusLine = json.optString("mysteryLine", ""),
+            timedEventBanner = json.optString("timedEvent", "").takeIf { it.isNotBlank() && it != "null" },
         )
         if (matchUi?.phase == MatchPhase.Finished) {
             ticker?.cancel()

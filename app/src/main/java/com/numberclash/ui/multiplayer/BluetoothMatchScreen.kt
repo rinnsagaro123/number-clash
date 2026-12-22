@@ -31,6 +31,7 @@ import com.numberclash.ui.PlayerBoardUiState
 import com.numberclash.ui.components.AnimatedScoreText
 import com.numberclash.ui.components.BoardFeedbackEffect
 import com.numberclash.ui.components.NumberClashBoardSize
+import com.numberclash.ui.components.TimedEventFeedbackEffect
 
 private val HostAccent = Color(0xFF3D7CFF)
 private val GuestAccent = Color(0xFFFF3D5C)
@@ -64,6 +65,7 @@ fun BluetoothMatchScreen(
             )
         }
         else -> Box(Modifier.fillMaxSize()) {
+            TimedEventFeedbackEffect(state.timedEventBanner)
             Column(
                 Modifier
                     .fillMaxSize()
@@ -82,6 +84,16 @@ fun BluetoothMatchScreen(
                     Text(
                         state.statusLine,
                         color = Color(0xFFFFB84D),
+                        fontSize = 11.sp,
+                        modifier = Modifier.fillMaxWidth(),
+                        textAlign = TextAlign.Center,
+                    )
+                }
+                state.timedEventBanner?.let { banner ->
+                    Text(
+                        banner,
+                        color = Color(0xFF7CFF9E),
+                        fontWeight = FontWeight.SemiBold,
                         fontSize = 11.sp,
                         modifier = Modifier.fillMaxWidth(),
                         textAlign = TextAlign.Center,

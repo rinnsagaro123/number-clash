@@ -43,6 +43,8 @@ object HostStateBuilder {
         json.put("cardSelection", card ?: JSONObject.NULL)
         json.put("p1Moves", match.playerOneValidMoves)
         json.put("p2Moves", match.playerTwoValidMoves)
+        json.put("mysteryLine", match.cardMysteryHintLine(mySlot))
+        json.put("timedEvent", match.timedEventBanner ?: JSONObject.NULL)
         return json
     }
 

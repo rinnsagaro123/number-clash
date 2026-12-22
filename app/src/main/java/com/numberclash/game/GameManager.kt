@@ -50,4 +50,21 @@ class GameManager(
     fun isConfused(player: PlayerSlot): Boolean = match.abilities.isConfused(player)
 
     fun resolveWinner(): MatchWinner? = match.resolveWinner()
+
+    fun cardMysteryHintLine(player: PlayerSlot): String {
+        val personal = match.secretCardsRemainingPersonal(player)
+        val global = match.secretCardsRemainingGlobal()
+        return "?? Card secrets · $personal yours · $global races left"
+    }
+
+    fun cardMysteryHintLineCombined(): String {
+        val left = match.secretCardsRemainingPersonal(PlayerSlot.One) +
+            match.secretCardsRemainingPersonal(PlayerSlot.Two) +
+            match.secretCardsRemainingGlobal()
+        return "?? Card secrets · $left hidden tiers left"
+    }
+
+    fun takeMilestoneReveal(): Int? = match.takeMilestoneReveal()
+
+    fun timedEventBanner(): String? = match.timedEventBanner
 }
