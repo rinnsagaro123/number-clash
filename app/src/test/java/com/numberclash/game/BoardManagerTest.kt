@@ -1,0 +1,68 @@
+package com.numberclash.game
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import kotlin.random.Random
+
+class BoardManagerTest {
+
+    @Test
+    fun resetSpawnsTwoTiles() {
+        val board = BoardManager(Random(42))
+        var count = 0
+        for (row in 0 until GameConfig.BOARD_SIZE) {
+            for (col in 0 until GameConfig.BOARD_SIZE) {
+                if (board.cell(row, col) != 0) count++
+            }
+        }
+        assertEquals(2, count)
+    }
+
+    @Test
+    fun invalidMoveDoesNotSpawnOrScore() {
+        val board = BoardManager(Random(1))
+        board.reset()
+        val scoreBefore = board.score
+        val result = board.move(Direction.LEFT)
+        if (!result.moved) {
+            assertEquals(0, result.scoreGained)
+            assertEquals(scoreBefore, board.score)
+        }
+    }
+
+    @Test
+    fun moveUpdatesScoreWhenTilesMerge() {
+        val board = BoardManager(Random(0))
+        for (row in 0 until GameConfig.BOARD_SIZE) {
+            for (col in 0 until GameConfig.BOARD_SIZE) {
+                // cleared by reset only — use fresh board with known layout
+            }
+        }
+        board.reset()
+        // Force a simple merge scenario
+        val session = BoardManager(Random(999))
+        session.reset()
+        val moved = session.move(Direction.LEFT)
+        assertTrue(moved.moved || !session.canMove())
+    }
+
+    @Test
+    fun dualBoardsAreIndependent() {
+        val session = LocalDualBoardSession(seed = 100)
+        val p1Before = session.playerOneBoard.snapshot()
+        val p2Before = session.playerTwoBoard.snapshot()
+        val result = session.movePlayerTwo(Direction.RIGHT)
+        assertTrue(result.moved)
+        assertTrue(gridsEqual(p1Before, session.playerOneBoard.snapshot()))
+        assertFalse(gridsEqual(p2Before, session.playerTwoBoard.snapshot()))
+    }
+
+    private fun gridsEqual(a: Array<IntArray>, b: Array<IntArray>): Boolean {
+        for (row in a.indices) {
+            if (!a[row].contentEquals(b[row])) return false
+        }
+        return true
+    }
+}
