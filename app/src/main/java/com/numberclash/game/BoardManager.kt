@@ -202,6 +202,14 @@ class BoardManager(
         )
     }
 
+    fun spawnMysteryGift(random: Random = this.random): Boolean {
+        val empty = emptyCells()
+        if (empty.isEmpty()) return false
+        val (row, col) = empty[random.nextInt(empty.size)]
+        cells[row][col] = GameConfig.CELL_MYSTERY_GIFT
+        return true
+    }
+
     fun spawnRandomTile(luckySpawnActive: Boolean = false): Boolean {
         val empty = emptyCells()
         if (empty.isEmpty()) return false

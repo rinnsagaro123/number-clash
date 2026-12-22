@@ -51,7 +51,7 @@ fun GameScreen(
 ) {
     when (state.phase) {
         MatchPhase.PreMatch -> MatchStartScreen(
-            onStartMatch = onStartMatch,
+            onSinglePlayer = onStartMatch,
             onBluetoothPlay = null,
         )
         MatchPhase.Running, MatchPhase.CardSelection -> Box(Modifier.fillMaxSize()) {

@@ -4,7 +4,9 @@ import android.bluetooth.BluetoothAdapter
 import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import android.app.Application
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -21,37 +23,35 @@ import com.numberclash.ui.multiplayer.BluetoothMatchScreen
 
 private enum class RootScreen {
     Home,
-    Local,
+    SinglePlayer,
     BluetoothLobby,
 }
 
 @Composable
 fun NumberClashApp() {
     var screen by remember { mutableStateOf(RootScreen.Home) }
-    val localVm: GameViewModel = viewModel()
+    val app = LocalContext.current.applicationContext as Application
+    val soloVm: SinglePlayerViewModel = viewModel(factory = SinglePlayerViewModel.factory(app))
 
     val gameAudio = RememberGameAudio()
     EdgeToEdgeContent {
     CompositionLocalProvider(LocalGameAudio provides gameAudio) {
     when (screen) {
         RootScreen.Home -> HomeMenuScreen(
-            onLocalPlay = { screen = RootScreen.Local },
+            onSinglePlayer = { screen = RootScreen.SinglePlayer },
             onBluetooth = { screen = RootScreen.BluetoothLobby },
         )
-        RootScreen.Local -> GameScreen(
-            state = localVm.uiState,
-            onPlayerOneMove = localVm::onPlayerOneMove,
-            onPlayerTwoMove = localVm::onPlayerTwoMove,
-            onStartMatch = localVm::startMatch,
-            onPlayAgain = localVm::playAgain,
+        RootScreen.SinglePlayer -> SinglePlayerScreen(
+            state = soloVm.uiState,
+            onMove = soloVm::onMove,
+            onStartMatch = soloVm::startMatch,
+            onPlayAgain = soloVm::playAgain,
             onMainMenu = {
-                localVm.returnToPreMatch()
+                soloVm.returnToPreMatch()
                 screen = RootScreen.Home
             },
-            onSelectCard = localVm::onSelectCard,
-            onPlayerOneActivateCard = localVm::onActivatePlayerOneCard,
-            onPlayerTwoActivateCard = localVm::onActivatePlayerTwoCard,
-            onClearFeedback = localVm::clearFeedback,
+            onSelectCard = soloVm::onSelectCard,
+            onClearFeedback = soloVm::clearFeedback,
         )
         RootScreen.BluetoothLobby -> BluetoothMultiplayerRoute(
             onHome = { screen = RootScreen.Home },
@@ -125,11 +125,11 @@ private fun BluetoothMultiplayerRoute(onHome: () -> Unit) {
 
 @Composable
 private fun HomeMenuScreen(
-    onLocalPlay: () -> Unit,
+    onSinglePlayer: () -> Unit,
     onBluetooth: () -> Unit,
 ) {
     MatchStartScreen(
-        onStartMatch = onLocalPlay,
+        onSinglePlayer = onSinglePlayer,
         onBluetoothPlay = onBluetooth,
     )
 }

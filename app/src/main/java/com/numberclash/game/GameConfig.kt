@@ -3,7 +3,11 @@ package com.numberclash.game
 /** Central gameplay tuning values. */
 object GameConfig {
     const val BOARD_SIZE = 4
-    const val INITIAL_TILE_COUNT = 2
+    /** Numbered tiles on the board when a match starts. */
+    const val INITIAL_TILE_COUNT = 1
+
+    /** Solo: one new tile after each valid swipe (board actually changed). */
+    const val SINGLE_PLAYER_SPAWN_AFTER_MOVE = true
 
     const val SPAWN_FOUR_PROBABILITY = 0.1
     const val MATCH_DURATION_SECONDS = 120
@@ -38,6 +42,17 @@ object GameConfig {
     const val CELL_MYSTERY_GIFT = -2
     const val MYSTERY_PICK_MILESTONE = 0
     const val MYSTERY_GIFT_SPAWN_CHANCE = 0.07f
+
+    /** Single-player: pause for boost-only pick on this milestone marker. */
+    const val SINGLE_SCHEDULED_CARD_MILESTONE = -4
+
+    /** Solo (unlimited): boost card pick every N seconds of play time. */
+    const val SINGLE_PLAYER_BOOST_PICK_INTERVAL_SECONDS = 30
+
+    /** Solo: random surprise every N seconds of play time. */
+    const val SINGLE_PLAYER_SURPRISE_INTERVAL_SECONDS = 60
+
+    const val SINGLE_PLAYER_PERSONAL_MILESTONES = 3
     const val LUCKY_SPAWN_USES = 1
     const val FREEZE_SECONDS = 4
     const val BLOCK_SECONDS = 7

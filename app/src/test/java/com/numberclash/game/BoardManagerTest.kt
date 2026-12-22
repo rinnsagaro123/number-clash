@@ -9,15 +9,16 @@ import kotlin.random.Random
 class BoardManagerTest {
 
     @Test
-    fun resetSpawnsTwoTiles() {
+    fun resetSpawnsInitialTileCount() {
         val board = BoardManager(Random(42))
+        board.reset()
         var count = 0
         for (row in 0 until GameConfig.BOARD_SIZE) {
             for (col in 0 until GameConfig.BOARD_SIZE) {
                 if (board.cell(row, col) != 0) count++
             }
         }
-        assertEquals(2, count)
+        assertEquals(GameConfig.INITIAL_TILE_COUNT, count)
     }
 
     @Test
@@ -53,8 +54,8 @@ class BoardManagerTest {
         val session = LocalDualBoardSession(seed = 100)
         val p1Before = session.playerOneBoard.snapshot()
         val p2Before = session.playerTwoBoard.snapshot()
-        val result = session.movePlayerTwo(Direction.RIGHT)
-        assertTrue(result.moved)
+        val moved = Direction.entries.any { session.movePlayerTwo(it).moved }
+        assertTrue(moved)
         assertTrue(gridsEqual(p1Before, session.playerOneBoard.snapshot()))
         assertFalse(gridsEqual(p2Before, session.playerTwoBoard.snapshot()))
     }

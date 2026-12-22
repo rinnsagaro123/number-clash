@@ -30,11 +30,15 @@ Open the project in Android Studio (Ladybug or newer), sync Gradle, run on a dev
 
 ## Match flow
 
-1. **Main menu** — Start a 2:00 match.
-2. **Play** — Both players swipe; HUD shows timer and scores.
-3. **Cards** — Hidden merge tiers per match; merge **?** gifts for surprise picks; **10s** pick window. **Clock events** at **2:00, 1:30, 1:00, 0:30** (random buffs, catch-up twists; hint at 1:30). HUD shows secret counts only.
-4. **Cards** — Milestone picks **activate immediately** (boosts on you, attacks on your opponent).
-5. **Results** — Highest score wins; see Phase 2 rules for no-move / board-lock forfeits.
+### Single player (main menu → Single player)
+- One board · **unlimited time** — run ends only when **no moves left**; personal best score saved locally.
+- **Secret merge tiers** and **?** gifts → **boost-only** card picks (**10s**), activate immediately.
+- **Every 30s** of play time: boost-only pick (timer pauses during pick; no attacks).
+- **Every 60s** of play time: random **minute surprise** (upgrade, lucky spawns, 2× score, or ? drops).
+
+### Bluetooth 1v1
+- Hidden tiers, **?** gifts, **10s** picks (boost + attack). Clock events at **2:00, 1:30, 1:00, 0:30** with catch-up twists.
+- Picks **activate immediately** on the right target.
 
 ### Cards
 

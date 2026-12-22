@@ -30,7 +30,21 @@ data class CardMilestoneSchedule(
         }
     }
 
+    fun soloSecretsRemaining(): Int =
+        personalTargets[PlayerSlot.One]?.size ?: 0
+
     companion object {
+        fun generateSinglePlayer(random: Random): CardMilestoneSchedule {
+            val personal = GameConfig.PERSONAL_MILESTONE_POOL
+                .shuffled(random)
+                .take(GameConfig.SINGLE_PLAYER_PERSONAL_MILESTONES)
+                .toSet()
+            return CardMilestoneSchedule(
+                personalTargets = mapOf(PlayerSlot.One to personal),
+                globalTargets = emptySet(),
+            )
+        }
+
         fun generate(random: Random): CardMilestoneSchedule {
             val personalOne = GameConfig.PERSONAL_MILESTONE_POOL
                 .shuffled(random)

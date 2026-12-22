@@ -48,8 +48,9 @@ private val PlayerTwoAccent = Color(0xFFFF3D5C)
 
 @Composable
 fun MatchStartScreen(
-    onStartMatch: () -> Unit,
+    onSinglePlayer: () -> Unit,
     onBluetoothPlay: (() -> Unit)? = null,
+    singlePlayerOnly: Boolean = false,
 ) {
     val titleAlpha by animateFloatAsState(1f, tween(700), label = "title")
     Column(
@@ -69,14 +70,22 @@ fun MatchStartScreen(
         )
         Spacer(modifier = Modifier.height(8.dp))
         Text(
-            text = "2 players · 2 boards · 2 minutes",
+            text = if (singlePlayerOnly) {
+                "Single player · chase your best score"
+            } else {
+                "Solo score attack or Bluetooth 1v1"
+            },
             color = Color.White.copy(alpha = 0.7f),
             fontSize = 16.sp,
             textAlign = TextAlign.Center,
         )
         Spacer(modifier = Modifier.height(32.dp))
         Text(
-            text = "Secret tile tiers, ? gifts on the board, and clock events every 0:30. Cards activate right away. Highest score wins when time is up.",
+            text = if (singlePlayerOnly) {
+                "Unlimited run until the board locks. Boost pick every 30s play time. Surprise every 60s. No attack cards."
+            } else {
+                "Solo: unlimited score chase until stuck. Bluetooth: 2:00 PvP with secret tiers and clock events."
+            },
             color = Color.White.copy(alpha = 0.65f),
             fontSize = 14.sp,
             textAlign = TextAlign.Center,
@@ -84,13 +93,13 @@ fun MatchStartScreen(
         )
         Spacer(modifier = Modifier.height(40.dp))
         Button(
-            onClick = onStartMatch,
+            onClick = onSinglePlayer,
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(12.dp),
             colors = ButtonDefaults.buttonColors(containerColor = PlayerOneAccent),
         ) {
             Text(
-                text = "Same device · practice (${GameConfig.MATCH_DURATION_SECONDS / 60}:00)",
+                text = "Single player · unlimited",
                 fontWeight = FontWeight.Bold,
                 fontSize = 16.sp,
                 modifier = Modifier.padding(vertical = 4.dp),

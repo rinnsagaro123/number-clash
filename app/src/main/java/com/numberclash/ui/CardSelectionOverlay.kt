@@ -30,14 +30,16 @@ import com.numberclash.game.PlayerSlot
 fun CardSelectionOverlay(
     state: CardSelectionState,
     onPickCard: (CardType) -> Unit,
+    singlePlayer: Boolean = false,
 ) {
     val accent = when (state.player) {
         PlayerSlot.One -> Color(0xFF3D7CFF)
         PlayerSlot.Two -> Color(0xFFFF3D5C)
     }
-    val playerLabel = when (state.player) {
-        PlayerSlot.One -> "Player 1"
-        PlayerSlot.Two -> "Player 2"
+    val playerLabel = when {
+        singlePlayer -> "You"
+        state.player == PlayerSlot.One -> "Player 1"
+        else -> "Player 2"
     }
 
     Column(
@@ -48,10 +50,11 @@ fun CardSelectionOverlay(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        val headline = if (state.milestoneValue == GameConfig.MYSTERY_PICK_MILESTONE) {
-            "Mystery gift — pick a card!"
-        } else {
-            "Secret tier revealed: ${state.milestoneValue}!"
+        val headline = when (state.milestoneValue) {
+            GameConfig.MYSTERY_PICK_MILESTONE ->
+                if (singlePlayer) "Mystery gift — pick a boost!" else "Mystery gift — pick a card!"
+            GameConfig.SINGLE_SCHEDULED_CARD_MILESTONE -> "0:30 boost pick — choose one!"
+            else -> "Secret tier revealed: ${state.milestoneValue}!"
         }
         Text(
             text = headline,

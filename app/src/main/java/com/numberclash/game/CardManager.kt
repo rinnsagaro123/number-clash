@@ -18,6 +18,9 @@ class CardManager(
     fun inventory(player: PlayerSlot): List<CardType> =
         inventories[player]?.toList() ?: emptyList()
 
+    fun generateBoostOnlyOffer(): List<CardType> =
+        CardType.boostCards.shuffled(random).take(GameConfig.CARD_OFFER_COUNT)
+
     fun generateOffer(trailingPlayer: Boolean = false): List<CardType> {
         if (trailingPlayer && random.nextFloat() < GameConfig.TRAILING_DOUBLE_ATTACK_OFFER_CHANCE) {
             return CardType.attackCards.shuffled(random).take(GameConfig.CARD_OFFER_COUNT)
