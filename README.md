@@ -60,4 +60,23 @@ Open the project in Android Studio (Ladybug or newer), sync Gradle, run on a dev
 4. **Phase 4** — Abilities + inventory (current)  
 5. Phase 5 — Polish  
 6. Phase 6 — Ranking  
-7. Phase 7 — Bluetooth multiplayer
+7. **Bluetooth 1v1 (two phones)** — RFCOMM host/client (current prototype)
+
+### Bluetooth multiplayer (two phones)
+
+1. Install the app on **two** Android phones.
+2. Pair them in **Settings → Bluetooth** (recommended; discovery also lists bonded devices).
+3. On phone A: **Bluetooth 1v1** → **Create room (host)**.
+4. On phone B: **Find opponent** → tap the host in the list.
+5. Both tap **Mark ready** → host taps **Start match**.
+6. Each player swipes **only their board**; scores, timer, milestones, and cards are synced by the **host**.
+
+**Permissions:** Android 12+ requests Bluetooth scan/connect/advertise at runtime.
+
+**Note:** This build uses **Bluetooth Classic (RFCOMM)**, not internet matchmaking. Wi‑Fi hotspot can help phones stay nearby but pairing is still via Bluetooth.
+
+### Same-device mode
+
+**Same device · practice** remains available on the home menu for local testing on one phone.
+
+7. Phase 7 — Online matchmaking (not implemented)

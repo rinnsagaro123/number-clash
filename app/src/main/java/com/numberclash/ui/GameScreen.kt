@@ -51,28 +51,29 @@ fun GameScreen(
     onPlayerOneActivateCard: (CardType) -> Unit,
     onPlayerTwoActivateCard: (CardType) -> Unit,
 ) {
-    EdgeToEdgeContent {
-        when (state.phase) {
-            MatchPhase.PreMatch -> MatchStartScreen(onStartMatch = onStartMatch)
-            MatchPhase.Running, MatchPhase.CardSelection -> Box(Modifier.fillMaxSize()) {
-                ActiveMatchScreen(
-                    state = state,
-                    boardsPaused = state.phase == MatchPhase.CardSelection,
-                    onPlayerOneMove = onPlayerOneMove,
-                    onPlayerTwoMove = onPlayerTwoMove,
-                    onPlayerOneActivateCard = onPlayerOneActivateCard,
-                    onPlayerTwoActivateCard = onPlayerTwoActivateCard,
-                )
-                state.cardSelection?.let { selection ->
-                    CardSelectionOverlay(state = selection, onPickCard = onSelectCard)
-                }
-            }
-            MatchPhase.Finished -> MatchEndScreen(
+    when (state.phase) {
+        MatchPhase.PreMatch -> MatchStartScreen(
+            onStartMatch = onStartMatch,
+            onBluetoothPlay = null,
+        )
+        MatchPhase.Running, MatchPhase.CardSelection -> Box(Modifier.fillMaxSize()) {
+            ActiveMatchScreen(
                 state = state,
-                onPlayAgain = onPlayAgain,
-                onMainMenu = onMainMenu,
+                boardsPaused = state.phase == MatchPhase.CardSelection,
+                onPlayerOneMove = onPlayerOneMove,
+                onPlayerTwoMove = onPlayerTwoMove,
+                onPlayerOneActivateCard = onPlayerOneActivateCard,
+                onPlayerTwoActivateCard = onPlayerTwoActivateCard,
             )
+            state.cardSelection?.let { selection ->
+                CardSelectionOverlay(state = selection, onPickCard = onSelectCard)
+            }
         }
+        MatchPhase.Finished -> MatchEndScreen(
+            state = state,
+            onPlayAgain = onPlayAgain,
+            onMainMenu = onMainMenu,
+        )
     }
 }
 

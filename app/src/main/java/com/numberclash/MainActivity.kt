@@ -11,17 +11,15 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.ui.Modifier
-import androidx.lifecycle.viewmodel.compose.viewModel
-import com.numberclash.ui.GameScreen
-import com.numberclash.ui.GameViewModel
-import com.numberclash.ui.NumberClashBackground
+import androidx.compose.ui.graphics.Color as ComposeColor
+import com.numberclash.ui.NumberClashApp
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge(
-            statusBarStyle = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT),
-            navigationBarStyle = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT),
+            statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
         )
         setContent {
             MaterialTheme(
@@ -29,20 +27,9 @@ class MainActivity : ComponentActivity() {
             ) {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
-                    color = NumberClashBackground,
+                    color = ComposeColor.Transparent,
                 ) {
-                    val vm: GameViewModel = viewModel()
-                    GameScreen(
-                        state = vm.uiState,
-                        onPlayerOneMove = vm::onPlayerOneMove,
-                        onPlayerTwoMove = vm::onPlayerTwoMove,
-                        onStartMatch = vm::startMatch,
-                        onPlayAgain = vm::playAgain,
-                        onMainMenu = vm::returnToPreMatch,
-                        onSelectCard = vm::onSelectCard,
-                        onPlayerOneActivateCard = vm::onActivatePlayerOneCard,
-                        onPlayerTwoActivateCard = vm::onActivatePlayerTwoCard,
-                    )
+                    NumberClashApp()
                 }
             }
         }

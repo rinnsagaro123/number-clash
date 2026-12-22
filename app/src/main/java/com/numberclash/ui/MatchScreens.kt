@@ -29,7 +29,10 @@ private val PlayerOneAccent = Color(0xFF3D7CFF)
 private val PlayerTwoAccent = Color(0xFFFF3D5C)
 
 @Composable
-fun MatchStartScreen(onStartMatch: () -> Unit) {
+fun MatchStartScreen(
+    onStartMatch: () -> Unit,
+    onBluetoothPlay: (() -> Unit)? = null,
+) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -68,11 +71,27 @@ fun MatchStartScreen(onStartMatch: () -> Unit) {
             colors = ButtonDefaults.buttonColors(containerColor = PlayerOneAccent),
         ) {
             Text(
-                text = "Start match (${GameConfig.MATCH_DURATION_SECONDS / 60}:00)",
+                text = "Same device · practice (${GameConfig.MATCH_DURATION_SECONDS / 60}:00)",
                 fontWeight = FontWeight.Bold,
                 fontSize = 16.sp,
                 modifier = Modifier.padding(vertical = 4.dp),
             )
+        }
+        if (onBluetoothPlay != null) {
+            Spacer(modifier = Modifier.height(12.dp))
+            Button(
+                onClick = onBluetoothPlay,
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = PlayerTwoAccent),
+            ) {
+                Text(
+                    text = "Bluetooth 1v1 (two phones)",
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 16.sp,
+                    modifier = Modifier.padding(vertical = 4.dp),
+                )
+            }
         }
     }
 }
