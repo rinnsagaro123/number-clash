@@ -39,6 +39,9 @@ class MainActivity : ComponentActivity() {
                         onStartMatch = vm::startMatch,
                         onPlayAgain = vm::playAgain,
                         onMainMenu = vm::returnToPreMatch,
+                        onSelectCard = vm::onSelectCard,
+                        onPlayerOneActivateCard = vm::onActivatePlayerOneCard,
+                        onPlayerTwoActivateCard = vm::onActivatePlayerTwoCard,
                     )
                 }
             }

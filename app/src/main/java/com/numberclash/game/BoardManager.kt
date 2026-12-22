@@ -22,10 +22,72 @@ class BoardManager(
         var max = 0
         for (row in cells) {
             for (value in row) {
-                if (value > max) max = value
+                if (value > 0 && value > max) max = value
             }
         }
         return max
+    }
+
+    fun emptyCells(): List<Pair<Int, Int>> {
+        val list = mutableListOf<Pair<Int, Int>>()
+        for (row in 0 until size) {
+            for (col in 0 until size) {
+                if (cells[row][col] == 0) list += row to col
+            }
+        }
+        return list
+    }
+
+    fun setBlocked(row: Int, col: Int) {
+        cells[row][col] = GameConfig.CELL_BLOCKED
+    }
+
+    fun clearBlocked(row: Int, col: Int) {
+        if (cells[row][col] == GameConfig.CELL_BLOCKED) {
+            cells[row][col] = 0
+        }
+    }
+
+    fun upgradeHighestTile() {
+        var bestRow = -1
+        var bestCol = -1
+        var best = 0
+        for (row in 0 until size) {
+            for (col in 0 until size) {
+                val value = cells[row][col]
+                if (value > 0 && value > best) {
+                    best = value
+                    bestRow = row
+                    bestCol = col
+                }
+            }
+        }
+        if (bestRow >= 0 && best < 4096) {
+            cells[bestRow][bestCol] = best * 2
+        }
+    }
+
+    fun shuffleTilesPreservingValues() {
+        val values = mutableListOf<Int>()
+        val positions = mutableListOf<Pair<Int, Int>>()
+        for (row in 0 until size) {
+            for (col in 0 until size) {
+                val value = cells[row][col]
+                if (value > 0) {
+                    values += value
+                    positions += row to col
+                }
+            }
+        }
+        if (values.isEmpty()) return
+        values.shuffle(random)
+        for (position in positions) {
+            cells[position.first][position.second] = 0
+        }
+        for (i in values.indices) {
+            val (row, col) = positions[i]
+            cells[row][col] = values[i]
+        }
     }
 
     fun reset() {
@@ -38,20 +100,14 @@ class BoardManager(
         }
     }
 
-    fun hasEmptyCell(): Boolean {
-        for (row in cells) {
-            for (value in row) {
-                if (value == 0) return true
-            }
-        }
-        return false
-    }
+    fun hasEmptyCell(): Boolean = emptyCells().isNotEmpty()
 
     fun canMove(): Boolean {
         if (hasEmptyCell()) return true
         for (row in 0 until size) {
             for (col in 0 until size) {
                 val value = cells[row][col]
+                if (value <= 0) continue
                 if (col + 1 < size && cells[row][col + 1] == value) return true
                 if (row + 1 < size && cells[row + 1][col] == value) return true
             }
@@ -59,7 +115,12 @@ class BoardManager(
         return false
     }
 
-    fun move(direction: Direction): MoveResult {
+    fun move(
+        direction: Direction,
+        scoreMultiplier: Int = 1,
+        suppressSpawn: Boolean = false,
+        luckySpawnActive: Boolean = false,
+    ): MoveResult {
         val before = snapshot()
         var totalScoreGain = 0
         val producedValues = mutableListOf<Int>()
@@ -109,8 +170,11 @@ class BoardManager(
 
         val moved = !boardsEqual(before, cells)
         if (moved) {
-            scoreManager.applyMergePoints(totalScoreGain)
-            spawnRandomTile()
+            val points = totalScoreGain * scoreMultiplier.coerceAtLeast(1)
+            scoreManager.applyMergePoints(points)
+            if (!suppressSpawn) {
+                spawnRandomTile(luckySpawnActive)
+            }
         }
 
         val milestonesCreated = producedValues
@@ -120,24 +184,21 @@ class BoardManager(
 
         return MoveResult(
             moved = moved,
-            scoreGained = if (moved) totalScoreGain else 0,
+            scoreGained = if (moved) totalScoreGain * scoreMultiplier.coerceAtLeast(1) else 0,
             highestTile = highestTile(),
             newMilestoneValues = milestonesCreated,
         )
     }
 
-    fun spawnRandomTile(): Boolean {
-        val empty = mutableListOf<Pair<Int, Int>>()
-        for (row in 0 until size) {
-            for (col in 0 until size) {
-                if (cells[row][col] == 0) {
-                    empty.add(row to col)
-                }
-            }
-        }
+    fun spawnRandomTile(luckySpawnActive: Boolean = false): Boolean {
+        val empty = emptyCells()
         if (empty.isEmpty()) return false
         val (row, col) = empty[random.nextInt(empty.size)]
-        cells[row][col] = if (random.nextDouble() < GameConfig.SPAWN_FOUR_PROBABILITY) 4 else 2
+        var value = if (random.nextDouble() < GameConfig.SPAWN_FOUR_PROBABILITY) 4 else 2
+        if (luckySpawnActive) {
+            value = if (value == 2) 4 else 8
+        }
+        cells[row][col] = value
         return true
     }
 

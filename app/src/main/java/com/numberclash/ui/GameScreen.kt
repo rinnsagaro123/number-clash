@@ -1,6 +1,7 @@
 package com.numberclash.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,6 +16,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
@@ -23,7 +25,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.numberclash.game.CardCategory
+import com.numberclash.game.CardType
 import com.numberclash.game.Direction
+import com.numberclash.game.GameConfig
 import com.numberclash.game.MatchPhase
 import kotlin.math.abs
 
@@ -32,6 +37,7 @@ private val PlayerOneAccent = Color(0xFF3D7CFF)
 private val PlayerTwoAccent = Color(0xFFFF3D5C)
 private val CellEmpty = Color(0xFF1A1F2B)
 private val CellGrid = Color(0xFF252B3A)
+private val BlockCell = Color(0xFF5C6478)
 
 @Composable
 fun GameScreen(
@@ -41,15 +47,26 @@ fun GameScreen(
     onStartMatch: () -> Unit,
     onPlayAgain: () -> Unit,
     onMainMenu: () -> Unit,
+    onSelectCard: (CardType) -> Unit,
+    onPlayerOneActivateCard: (CardType) -> Unit,
+    onPlayerTwoActivateCard: (CardType) -> Unit,
 ) {
     EdgeToEdgeContent {
         when (state.phase) {
             MatchPhase.PreMatch -> MatchStartScreen(onStartMatch = onStartMatch)
-            MatchPhase.Running -> ActiveMatchScreen(
-                state = state,
-                onPlayerOneMove = onPlayerOneMove,
-                onPlayerTwoMove = onPlayerTwoMove,
-            )
+            MatchPhase.Running, MatchPhase.CardSelection -> Box(Modifier.fillMaxSize()) {
+                ActiveMatchScreen(
+                    state = state,
+                    boardsPaused = state.phase == MatchPhase.CardSelection,
+                    onPlayerOneMove = onPlayerOneMove,
+                    onPlayerTwoMove = onPlayerTwoMove,
+                    onPlayerOneActivateCard = onPlayerOneActivateCard,
+                    onPlayerTwoActivateCard = onPlayerTwoActivateCard,
+                )
+                state.cardSelection?.let { selection ->
+                    CardSelectionOverlay(state = selection, onPickCard = onSelectCard)
+                }
+            }
             MatchPhase.Finished -> MatchEndScreen(
                 state = state,
                 onPlayAgain = onPlayAgain,
@@ -62,8 +79,11 @@ fun GameScreen(
 @Composable
 private fun ActiveMatchScreen(
     state: MatchUiState,
+    boardsPaused: Boolean,
     onPlayerOneMove: (Direction) -> Unit,
     onPlayerTwoMove: (Direction) -> Unit,
+    onPlayerOneActivateCard: (CardType) -> Unit,
+    onPlayerTwoActivateCard: (CardType) -> Unit,
 ) {
     val p1Leading = state.playerOne.score > state.playerTwo.score
     val p2Leading = state.playerTwo.score > state.playerOne.score
@@ -73,7 +93,7 @@ private fun ActiveMatchScreen(
             .fillMaxSize()
             .background(Background)
             .padding(12.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         MatchHud(
             remainingSeconds = state.remainingSeconds,
@@ -81,6 +101,7 @@ private fun ActiveMatchScreen(
             playerTwoScore = state.playerTwo.score,
             playerOneLeading = p1Leading,
             playerTwoLeading = p2Leading,
+            paused = boardsPaused,
         )
 
         PlayerSection(
@@ -88,8 +109,9 @@ private fun ActiveMatchScreen(
             accent = PlayerOneAccent,
             board = state.playerOne,
             isLeading = p1Leading,
-            inputEnabled = true,
+            inputEnabled = !boardsPaused && !state.playerOne.frozen,
             onMove = onPlayerOneMove,
+            onActivateCard = onPlayerOneActivateCard,
         )
 
         PlayerSection(
@@ -97,8 +119,9 @@ private fun ActiveMatchScreen(
             accent = PlayerTwoAccent,
             board = state.playerTwo,
             isLeading = p2Leading,
-            inputEnabled = true,
+            inputEnabled = !boardsPaused && !state.playerTwo.frozen,
             onMove = onPlayerTwoMove,
+            onActivateCard = onPlayerTwoActivateCard,
         )
     }
 }
@@ -110,10 +133,11 @@ private fun MatchHud(
     playerTwoScore: Int,
     playerOneLeading: Boolean,
     playerTwoLeading: Boolean,
+    paused: Boolean,
 ) {
     Column(
         modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Text(
             text = "NUMBER CLASH",
@@ -124,10 +148,10 @@ private fun MatchHud(
             textAlign = TextAlign.Center,
         )
         Text(
-            text = formatMatchTime(remainingSeconds),
+            text = if (paused) formatMatchTime(remainingSeconds) + " · PAUSED" else formatMatchTime(remainingSeconds),
             color = if (remainingSeconds <= 10) Color(0xFFFFB84D) else Color.White,
             fontWeight = FontWeight.Bold,
-            fontSize = 28.sp,
+            fontSize = 26.sp,
             modifier = Modifier.fillMaxWidth(),
             textAlign = TextAlign.Center,
         )
@@ -167,6 +191,7 @@ private fun PlayerSection(
     isLeading: Boolean,
     inputEnabled: Boolean,
     onMove: (Direction) -> Unit,
+    onActivateCard: (CardType) -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(
@@ -175,14 +200,36 @@ private fun PlayerSection(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                text = if (isLeading) "$title · Leading" else title,
+                text = buildString {
+                    append(if (isLeading) "$title · Leading" else title)
+                    if (board.frozen) append(" · Frozen")
+                    if (board.confused) append(" · Confused")
+                },
                 color = accent,
                 fontWeight = FontWeight.SemiBold,
+                fontSize = 13.sp,
             )
             Text(
                 "Best ${board.highestTile}",
                 color = Color.White.copy(alpha = 0.75f),
                 fontSize = 12.sp,
+            )
+        }
+        if (board.activeEffects.isNotEmpty()) {
+            Text(
+                text = board.activeEffects.joinToString(" · ") { effect ->
+                    effect.secondsLeft?.let { "${effect.label} ${it}s" } ?: effect.label
+                },
+                color = accent.copy(alpha = 0.85f),
+                fontSize = 11.sp,
+            )
+        }
+        if (board.inventory.isNotEmpty()) {
+            CardInventoryRow(
+                cards = board.inventory,
+                accent = accent,
+                enabled = inputEnabled,
+                onActivate = onActivateCard,
             )
         }
         if (!board.canMove) {
@@ -191,6 +238,7 @@ private fun PlayerSection(
         GameBoard(
             cells = board.cells,
             accent = accent,
+            frozen = board.frozen,
             inputEnabled = inputEnabled,
             onMove = onMove,
         )
@@ -198,9 +246,40 @@ private fun PlayerSection(
 }
 
 @Composable
+private fun CardInventoryRow(
+    cards: List<CardType>,
+    accent: Color,
+    enabled: Boolean,
+    onActivate: (CardType) -> Unit,
+) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        cards.forEach { card ->
+            val chipColor = when (card.category) {
+                CardCategory.Boost -> accent
+                CardCategory.Attack -> Color(0xFFFFB84D)
+            }
+            Text(
+                text = card.displayName,
+                color = Color.White,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier
+                    .background(chipColor.copy(alpha = if (enabled) 0.45f else 0.2f), RoundedCornerShape(8.dp))
+                    .then(if (enabled) Modifier.clickable { onActivate(card) } else Modifier)
+                    .padding(horizontal = 8.dp, vertical = 4.dp),
+            )
+        }
+    }
+}
+
+@Composable
 private fun GameBoard(
     cells: List<List<Int>>,
     accent: Color,
+    frozen: Boolean,
     inputEnabled: Boolean,
     onMove: (Direction) -> Unit,
 ) {
@@ -209,6 +288,7 @@ private fun GameBoard(
     Column(
         modifier = Modifier
             .fillMaxWidth()
+            .alpha(if (frozen) 0.45f else 1f)
             .then(
                 if (inputEnabled) {
                     Modifier.boardSwipeGestures(swipeThresholdPx, onMove)
@@ -230,14 +310,17 @@ private fun GameBoard(
                         modifier = Modifier
                             .weight(1f)
                             .aspectRatio(1f)
-                            .background(
-                                if (value == 0) CellEmpty else tileColor(value, accent),
-                                RoundedCornerShape(8.dp),
-                            ),
+                            .background(cellBackground(value, accent), RoundedCornerShape(8.dp)),
                         contentAlignment = Alignment.Center,
                     ) {
-                        if (value != 0) {
-                            Text(
+                        when {
+                            value == GameConfig.CELL_BLOCKED -> Text(
+                                "×",
+                                color = Color.White,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 20.sp,
+                            )
+                            value != 0 -> Text(
                                 text = value.toString(),
                                 color = if (value <= 4) Color(0xFF1A1F2B) else Color.White,
                                 fontWeight = FontWeight.Bold,
@@ -249,6 +332,12 @@ private fun GameBoard(
             }
         }
     }
+}
+
+private fun cellBackground(value: Int, accent: Color): Color = when {
+    value == GameConfig.CELL_BLOCKED -> BlockCell
+    value == 0 -> CellEmpty
+    else -> tileColor(value, accent)
 }
 
 private fun Modifier.boardSwipeGestures(

@@ -54,7 +54,7 @@ fun MatchStartScreen(onStartMatch: () -> Unit) {
         )
         Spacer(modifier = Modifier.height(32.dp))
         Text(
-            text = "Swipe your board to merge tiles. Both players must move. If you never swipe, you lose. Highest score wins when time is up.",
+            text = "Reach milestones first to pick a card — it activates right away. Boosts help you; attacks disrupt your opponent. Highest score wins when time is up.",
             color = Color.White.copy(alpha = 0.65f),
             fontSize = 14.sp,
             textAlign = TextAlign.Center,

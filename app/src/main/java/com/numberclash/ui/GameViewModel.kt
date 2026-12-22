@@ -5,21 +5,33 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.numberclash.game.CardSelectionState
+import com.numberclash.game.CardType
 import com.numberclash.game.Direction
 import com.numberclash.game.GameManager
 import com.numberclash.game.MatchFinishReason
 import com.numberclash.game.MatchPhase
 import com.numberclash.game.MatchWinner
+import com.numberclash.game.PlayerSlot
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+
+data class ActiveEffectUi(
+    val label: String,
+    val secondsLeft: Int?,
+)
 
 data class PlayerBoardUiState(
     val cells: List<List<Int>>,
     val score: Int,
     val highestTile: Int,
     val canMove: Boolean,
+    val inventory: List<CardType>,
+    val activeEffects: List<ActiveEffectUi>,
+    val frozen: Boolean,
+    val confused: Boolean,
 )
 
 data class MatchUiState(
@@ -29,6 +41,7 @@ data class MatchUiState(
     val playerTwo: PlayerBoardUiState,
     val winner: MatchWinner?,
     val finishReason: MatchFinishReason?,
+    val cardSelection: CardSelectionState?,
 )
 
 class GameViewModel : ViewModel() {
@@ -47,6 +60,23 @@ class GameViewModel : ViewModel() {
     fun onPlayerTwoMove(direction: Direction) {
         gameManager.movePlayerTwo(direction) ?: return
         uiState = buildUiState()
+    }
+
+    fun onSelectCard(card: CardType) {
+        gameManager.selectOfferedCard(card)
+        uiState = buildUiState()
+    }
+
+    fun onActivatePlayerOneCard(card: CardType) {
+        if (gameManager.activateCard(PlayerSlot.One, card)) {
+            uiState = buildUiState()
+        }
+    }
+
+    fun onActivatePlayerTwoCard(card: CardType) {
+        if (gameManager.activateCard(PlayerSlot.Two, card)) {
+            uiState = buildUiState()
+        }
     }
 
     fun startMatch() {
@@ -68,7 +98,7 @@ class GameViewModel : ViewModel() {
     private fun startMatchTicker() {
         stopMatchTicker()
         matchTicker = viewModelScope.launch {
-            while (isActive && gameManager.phase == MatchPhase.Running) {
+            while (isActive && gameManager.phase in tickerPhases) {
                 delay(1_000)
                 gameManager.tickSecond()
                 uiState = buildUiState()
@@ -87,25 +117,38 @@ class GameViewModel : ViewModel() {
     }
 
     private fun buildUiState(): MatchUiState {
-        val p1 = gameManager.session.playerOneBoard
-        val p2 = gameManager.session.playerTwoBoard
         return MatchUiState(
             phase = gameManager.phase,
             remainingSeconds = gameManager.remainingSeconds,
-            playerOne = p1.toUi(),
-            playerTwo = p2.toUi(),
+            playerOne = buildPlayerUi(PlayerSlot.One),
+            playerTwo = buildPlayerUi(PlayerSlot.Two),
             winner = gameManager.resolveWinner(),
             finishReason = gameManager.finishReason,
+            cardSelection = gameManager.cardSelection,
         )
     }
 
-    private fun com.numberclash.game.BoardManager.toUi(): PlayerBoardUiState {
-        val grid = snapshot().map { row -> row.toList() }
+    private fun buildPlayerUi(player: PlayerSlot): PlayerBoardUiState {
+        val board = when (player) {
+            PlayerSlot.One -> gameManager.session.playerOneBoard
+            PlayerSlot.Two -> gameManager.session.playerTwoBoard
+        }
+        val grid = board.snapshot().map { row -> row.toList() }
         return PlayerBoardUiState(
             cells = grid,
-            score = score,
-            highestTile = highestTile(),
-            canMove = canMove(),
+            score = board.score,
+            highestTile = board.highestTile(),
+            canMove = board.canMove(),
+            inventory = gameManager.inventory(player),
+            activeEffects = gameManager.activeEffects(player).map {
+                ActiveEffectUi(it.label, it.secondsLeft)
+            },
+            frozen = gameManager.isFrozen(player),
+            confused = gameManager.isConfused(player),
         )
+    }
+
+    companion object {
+        private val tickerPhases = setOf(MatchPhase.Running, MatchPhase.CardSelection)
     }
 }

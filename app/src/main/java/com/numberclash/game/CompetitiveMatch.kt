@@ -1,18 +1,29 @@
 package com.numberclash.game
 
+import kotlin.random.Random
+
 /**
- * Phase 2: two-player local match with a shared countdown and score-based winner.
+ * Timed local PvP with milestones, card picks, inventory, and ability effects.
  */
 class CompetitiveMatch(
     seed: Long? = null,
 ) {
+    private val rootRandom = seed?.let { Random(it) } ?: Random.Default
+    private val cardRandom = Random(rootRandom.nextLong())
+
     val session = LocalDualBoardSession(seed)
     private val timer = MatchTimer()
+    private val milestones = MilestoneManager()
+    private val cards = CardManager(cardRandom)
+    val abilities = AbilityManager(Random(rootRandom.nextLong()))
 
     var phase: MatchPhase = MatchPhase.PreMatch
         private set
 
     var finishReason: MatchFinishReason? = null
+        private set
+
+    var cardSelection: CardSelectionState? = null
         private set
 
     val remainingSeconds: Int
@@ -24,11 +35,22 @@ class CompetitiveMatch(
     var playerTwoValidMoves: Int = 0
         private set
 
+    private val cardSelectionQueue = ArrayDeque<Pair<PlayerSlot, Int>>()
     private var decisiveWinner: MatchWinner? = null
+
+    private fun boards(): Map<PlayerSlot, BoardManager> = mapOf(
+        PlayerSlot.One to session.playerOneBoard,
+        PlayerSlot.Two to session.playerTwoBoard,
+    )
 
     fun startMatch() {
         session.reset()
         timer.reset()
+        milestones.reset()
+        cards.reset()
+        abilities.reset()
+        cardSelectionQueue.clear()
+        cardSelection = null
         phase = MatchPhase.Running
         finishReason = null
         decisiveWinner = null
@@ -36,12 +58,11 @@ class CompetitiveMatch(
         playerTwoValidMoves = 0
     }
 
-    /** Called once per second while [phase] is [MatchPhase.Running]. */
     fun tickSecond() {
-        if (phase != MatchPhase.Running) return
-        timer.tick()
-        if (timer.isExpired) {
-            finishByTimer()
+        when (phase) {
+            MatchPhase.Running -> tickRunningSecond()
+            MatchPhase.CardSelection -> tickCardSelectionSecond()
+            else -> Unit
         }
     }
 
@@ -49,38 +70,139 @@ class CompetitiveMatch(
         phase = MatchPhase.PreMatch
         session.reset()
         timer.reset()
+        milestones.reset()
+        cards.reset()
+        abilities.reset()
+        cardSelectionQueue.clear()
+        cardSelection = null
         finishReason = null
         decisiveWinner = null
         playerOneValidMoves = 0
         playerTwoValidMoves = 0
     }
 
+    fun selectOfferedCard(card: CardType) {
+        val state = cardSelection ?: return
+        if (!state.offers.contains(card)) return
+        completeCardSelection(card)
+    }
+
+    fun activateInventoryCard(player: PlayerSlot, card: CardType): Boolean {
+        if (phase != MatchPhase.Running) return false
+        if (!cards.inventory(player).contains(card)) return false
+        val userBoard = boardFor(player)
+        val opponentBoard = boardFor(player.opponent())
+        cards.removeCard(player, card)
+        abilities.applyCard(player, card, userBoard, opponentBoard)
+        return true
+    }
+
     fun movesAllowed(): Boolean = phase == MatchPhase.Running && !timer.isExpired
 
-    fun movePlayerOne(direction: Direction): MoveResult? {
-        if (!movesAllowed()) return null
-        val result = session.movePlayerOne(direction)
-        if (result.moved) {
-            playerOneValidMoves++
-            evaluatePostMoveDefeat()
-        }
-        return result
-    }
+    fun movePlayerOne(direction: Direction): MoveResult? =
+        move(PlayerSlot.One, direction)
 
-    fun movePlayerTwo(direction: Direction): MoveResult? {
-        if (!movesAllowed()) return null
-        val result = session.movePlayerTwo(direction)
-        if (result.moved) {
-            playerTwoValidMoves++
-            evaluatePostMoveDefeat()
-        }
-        return result
-    }
+    fun movePlayerTwo(direction: Direction): MoveResult? =
+        move(PlayerSlot.Two, direction)
 
     fun resolveWinner(): MatchWinner? {
         if (phase != MatchPhase.Finished) return null
         decisiveWinner?.let { return it }
         return winnerByScore()
+    }
+
+    fun inventory(player: PlayerSlot): List<CardType> = cards.inventory(player)
+
+    fun activeEffects(player: PlayerSlot): List<ActiveEffectSnapshot> =
+        abilities.snapshots(player)
+
+    private fun move(player: PlayerSlot, direction: Direction): MoveResult? {
+        if (!movesAllowed()) return null
+        if (abilities.isFrozen(player)) return null
+        val resolved = if (abilities.isConfused(player)) direction.opposite() else direction
+        val board = boardFor(player)
+        val suppressSpawn = abilities.shouldSkipSpawn(player)
+        val useLuckySpawn = abilities.luckySpawnsRemaining(player) > 0
+        val result = board.move(
+            direction = resolved,
+            scoreMultiplier = abilities.scoreMultiplier(player),
+            suppressSpawn = suppressSpawn,
+            luckySpawnActive = useLuckySpawn,
+        )
+        if (!result.moved) return result
+        if (suppressSpawn) {
+            abilities.clearSkipSpawn(player)
+        } else {
+            if (useLuckySpawn) {
+                abilities.consumeLuckySpawn(player)
+            }
+            if (abilities.hasQuickMove(player)) {
+                abilities.setSkipSpawn(player)
+            }
+        }
+        when (player) {
+            PlayerSlot.One -> playerOneValidMoves++
+            PlayerSlot.Two -> playerTwoValidMoves++
+        }
+        handleMilestones(player, result.newMilestoneValues)
+        evaluatePostMoveDefeat()
+        return result
+    }
+
+    private fun handleMilestones(player: PlayerSlot, values: List<Int>) {
+        for (value in values) {
+            if (milestones.tryClaim(value, player) != null) {
+                cardSelectionQueue.addLast(player to value)
+            }
+        }
+        if (phase == MatchPhase.Running && cardSelection == null && cardSelectionQueue.isNotEmpty()) {
+            beginNextCardSelection()
+        }
+    }
+
+    private fun beginNextCardSelection() {
+        val (player, milestone) = cardSelectionQueue.removeFirst()
+        timer.pause()
+        phase = MatchPhase.CardSelection
+        cardSelection = CardSelectionState(
+            player = player,
+            milestoneValue = milestone,
+            offers = cards.generateOffer(),
+            secondsRemaining = GameConfig.CARD_SELECTION_SECONDS,
+        )
+    }
+
+    private fun tickRunningSecond() {
+        abilities.tickSecond(boards())
+        timer.tick()
+        if (timer.isExpired) {
+            finishByTimer()
+        }
+    }
+
+    private fun tickCardSelectionSecond() {
+        val state = cardSelection ?: return
+        val next = state.secondsRemaining - 1
+        if (next <= 0) {
+            val picked = state.offers.random(cardRandom)
+            completeCardSelection(picked)
+        } else {
+            cardSelection = state.copy(secondsRemaining = next)
+        }
+    }
+
+    private fun completeCardSelection(picked: CardType) {
+        val state = cardSelection ?: return
+        val userBoard = boardFor(state.player)
+        val opponentBoard = boardFor(state.player.opponent())
+        abilities.applyCard(state.player, picked, userBoard, opponentBoard)
+        cardSelection = null
+        if (cardSelectionQueue.isNotEmpty()) {
+            beginNextCardSelection()
+            return
+        }
+        timer.resume()
+        phase = MatchPhase.Running
     }
 
     private fun evaluatePostMoveDefeat() {
@@ -93,9 +215,8 @@ class CompetitiveMatch(
         val p2Stuck = !session.playerTwoBoard.canMove()
         when {
             p1Stuck && p2Stuck -> {
-                val byScore = winnerByScore()
+                decisiveWinner = winnerByScore()
                 finishReason = MatchFinishReason.BothBoardsLocked
-                decisiveWinner = byScore
                 phase = MatchPhase.Finished
             }
             p1Stuck -> endMatch(MatchWinner.PlayerTwo, MatchFinishReason.BoardLocked)
@@ -127,6 +248,14 @@ class CompetitiveMatch(
         phase = MatchPhase.Finished
         finishReason = reason
         decisiveWinner = winner
+        cardSelection = null
+        cardSelectionQueue.clear()
+        timer.resume()
+    }
+
+    private fun boardFor(player: PlayerSlot): BoardManager = when (player) {
+        PlayerSlot.One -> session.playerOneBoard
+        PlayerSlot.Two -> session.playerTwoBoard
     }
 
     private fun winnerByScore(): MatchWinner {
@@ -138,4 +267,11 @@ class CompetitiveMatch(
             else -> MatchWinner.Draw
         }
     }
+}
+
+private fun Direction.opposite(): Direction = when (this) {
+    Direction.UP -> Direction.DOWN
+    Direction.DOWN -> Direction.UP
+    Direction.LEFT -> Direction.RIGHT
+    Direction.RIGHT -> Direction.LEFT
 }

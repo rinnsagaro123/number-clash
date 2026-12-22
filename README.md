@@ -1,6 +1,6 @@
 # Number Clash
 
-Competitive 1v1 number-merging puzzle (2048-style) for Android. Phase 2 adds a **2-minute match**, simultaneous play on two boards, score-based winner, and start/end screens. Swipe on a board to move that player's tiles.
+Competitive 1v1 number-merging puzzle (2048-style) for Android through **Phase 4**: timed matches, milestone cards, boosts, and attacks. Swipe on your board to move tiles; tap cards below your board to activate them.
 
 ## Stack
 
@@ -11,37 +11,53 @@ Competitive 1v1 number-merging puzzle (2048-style) for Android. Phase 2 adds a *
 
 | Module | Role |
 |--------|------|
-| `BoardManager` | Grid, moves, spawns |
-| `TileEngine` | Line slide + merge |
-| `ScoreManager` | Merge points |
-| `LocalDualBoardSession` | Two independent boards |
-| `MatchTimer` | 120s countdown |
-| `CompetitiveMatch` | Phase, timer, moves, winner |
+| `BoardManager` | Grid, moves, spawns, shuffle/upgrade |
+| `TileEngine` | Line slide + merge (with block cells) |
+| `MilestoneManager` | First-to-reach milestone ownership |
+| `CardManager` | Card offers + inventory (max 4) |
+| `AbilityManager` | Boost/attack durations and effects |
+| `CompetitiveMatch` | Match flow, pause, card pick queue |
 | `GameManager` | App-facing match API |
 
 ## Build
 
 Open the project in Android Studio (Ladybug or newer), sync Gradle, run on a device or emulator.
 
-From the command line (with Android SDK and wrapper):
-
 ```bash
 ./gradlew :app:assembleDebug
 ./gradlew :app:testDebugUnitTest
 ```
 
-## Phase 2 flow
+## Match flow
 
 1. **Main menu** — Start a 2:00 match.
-2. **In match** — Both players swipe their boards; HUD shows timer, scores, and who is leading.
-3. **Results** — Highest score wins (draw if tied). Play again or return to main menu.
+2. **Play** — Both players swipe; HUD shows timer and scores.
+3. **Milestones** (32, 64, …) — First player to create a milestone gets a **10s card pick** (match paused; random pick on timeout). Choose **one of two** cards (one boost, one attack).
+4. **Cards** — Milestone picks **activate immediately** (boosts on you, attacks on your opponent).
+5. **Results** — Highest score wins; see Phase 2 rules for no-move / board-lock forfeits.
+
+### Cards
+
+| Boost | Effect |
+|--------|--------|
+| 2× Points | Double merge score for 10s |
+| Quick | Chain moves without spawn between pairs for 5s |
+| Upgrade | Double your highest tile |
+| Lucky | Next spawn uses 4/8 instead of 2/4 |
+
+| Attack | Effect |
+|--------|--------|
+| Freeze | Opponent cannot swipe for 2s |
+| Block | Block a random empty cell for 5s |
+| Confuse | Opponent controls reversed for 3s |
+| Shuffle | Reshuffle opponent tiles (same values) |
 
 ## Roadmap
 
-1. Phase 1 — Core puzzle
-2. **Phase 2** — 2-minute match + winner (current)
-3. Phase 3 — Milestones + card pick
-4. Phase 4 — Abilities
-5. Phase 5 — Polish
-6. Phase 6 — Ranking
-7. Phase 7 — Bluetooth multiplayer (priority before online)
+1. Phase 1 — Core puzzle  
+2. Phase 2 — Timed match + winner  
+3. **Phase 3** — Milestones + card selection (current)  
+4. **Phase 4** — Abilities + inventory (current)  
+5. Phase 5 — Polish  
+6. Phase 6 — Ranking  
+7. Phase 7 — Bluetooth multiplayer
