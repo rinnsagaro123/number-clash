@@ -50,7 +50,14 @@ fun CardSelectionOverlay(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        val headline = "Secret tier revealed: ${state.milestoneValue}!"
+        val headline = when {
+            singlePlayer -> "Milestone ${state.milestoneValue} — pick a boost!"
+            state.milestoneValue == GameConfig.PVP_SCHEDULED_BOOST_MILESTONE ->
+                "30s boost pick — self only!"
+            state.milestoneValue in GameConfig.PVP_PERSONAL_MILESTONE_TILES ->
+                "Personal milestone ${state.milestoneValue}!"
+            else -> "Global race ${state.milestoneValue}!"
+        }
         Text(
             text = headline,
             color = accent,
@@ -58,6 +65,20 @@ fun CardSelectionOverlay(
             fontSize = 20.sp,
             textAlign = TextAlign.Center,
         )
+        if (!singlePlayer && state.milestoneValue != GameConfig.PVP_SCHEDULED_BOOST_MILESTONE) {
+            val subtitle = if (state.premiumUnlock) {
+                "First to this tier — stronger cards!"
+            } else {
+                "Opponent reached it first — weaker picks"
+            }
+            Text(
+                text = subtitle,
+                color = if (state.premiumUnlock) Color(0xFF7CFF9E) else Color.White.copy(alpha = 0.65f),
+                fontSize = 13.sp,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(top = 6.dp),
+            )
+        }
         Spacer(modifier = Modifier.height(8.dp))
         Text(
             text = "Pick a card · ${state.secondsRemaining}s / ${GameConfig.CARD_SELECTION_SECONDS}s",

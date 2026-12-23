@@ -30,6 +30,14 @@ class CardManager(
         return (boosts + attacks).shuffled(random).take(GameConfig.CARD_OFFER_COUNT)
     }
 
+    /** Second player to merge the same tier in 1v1 — weaker mix, no top boosts. */
+    fun generateLateUnlockOffer(): List<CardType> {
+        val mildBoosts = listOf(CardType.LUCKY_SPAWN, CardType.QUICK_MOVE)
+        val boost = mildBoosts[random.nextInt(mildBoosts.size)]
+        val attack = CardType.attackCards.random(random)
+        return listOf(boost, attack).shuffled(random)
+    }
+
     fun addCard(player: PlayerSlot, card: CardType): Boolean {
         val list = inventories[player] ?: return false
         if (list.size >= GameConfig.MAX_CARD_INVENTORY) return false

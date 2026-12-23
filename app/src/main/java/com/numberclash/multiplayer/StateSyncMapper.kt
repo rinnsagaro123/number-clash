@@ -83,6 +83,7 @@ object StateSyncMapper {
                 milestoneValue = json.getInt("milestone"),
                 offers = offers,
                 secondsRemaining = json.getInt("seconds"),
+                premiumUnlock = json.optBoolean("premiumUnlock", true),
             )
         }.getOrNull()
     }

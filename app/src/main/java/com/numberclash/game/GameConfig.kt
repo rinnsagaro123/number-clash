@@ -17,8 +17,17 @@ object GameConfig {
     const val CARD_OFFER_BOOST_COUNT = 1
     const val CARD_OFFER_ATTACK_COUNT = 1
 
-    /** Pools rolled each match — exact tiers stay hidden until someone unlocks them. */
+    /** Legacy pool (unused in 1v1 personal — see [PVP_PERSONAL_MILESTONE_TILES]). */
     val PERSONAL_MILESTONE_POOL = listOf(32, 48, 64, 96)
+
+    /** 1v1 rule: each player gets a card pick the first time they merge to 32 and 64. */
+    val PVP_PERSONAL_MILESTONE_TILES = listOf(32, 64)
+
+    /** 1v1: boost-only self card pick every N seconds of match time (no attacks). */
+    const val PVP_SCHEDULED_BOOST_PICK_INTERVAL_SECONDS = 30
+    const val PVP_SCHEDULED_BOOST_MILESTONE = -5
+
+    /** 1v1: hidden global races for 128+ (two random tiers per match). */
     val GLOBAL_MILESTONE_POOL = listOf(128, 192, 256, 384, 512)
     const val PERSONAL_CARD_MILESTONES_PER_MATCH = 2
     const val GLOBAL_CARD_MILESTONES_PER_MATCH = 2

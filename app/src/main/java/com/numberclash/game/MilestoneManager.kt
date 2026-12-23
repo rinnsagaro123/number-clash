@@ -7,6 +7,8 @@ class MilestoneManager {
     )
     private val globalClaimed = mutableMapOf<Int, PlayerSlot>()
     private val personalClaimed = mutableSetOf<PersonalClaim>()
+    /** Who merged each tile tier first this match (1v1 offer quality). */
+    private val firstMergeOfTier = mutableMapOf<Int, PlayerSlot>()
 
     var lastRevealedTier: Int? = null
         private set
@@ -15,8 +17,16 @@ class MilestoneManager {
         this.schedule = schedule
         globalClaimed.clear()
         personalClaimed.clear()
+        firstMergeOfTier.clear()
         lastRevealedTier = null
     }
+
+    /** @return true if this player was first to merge [tierValue] in the match. */
+    fun registerTierMerge(tierValue: Int, player: PlayerSlot): Boolean {
+        return firstMergeOfTier.putIfAbsent(tierValue, player) == null
+    }
+
+    fun isGlobalTarget(tierValue: Int): Boolean = schedule.isGlobalTarget(tierValue)
 
     fun tryClaim(milestoneValue: Int, player: PlayerSlot): PlayerSlot? {
         if (milestoneValue !in BoardManager.MILESTONE_CANDIDATE_VALUES) return null

@@ -81,5 +81,6 @@ object HostStateBuilder {
             .put("seconds", state.secondsRemaining)
             .put("offers", org.json.JSONArray(state.offers.map { it.name }))
             .put("canPick", state.player == mySlot)
+            .put("premiumUnlock", state.premiumUnlock)
     }
 }

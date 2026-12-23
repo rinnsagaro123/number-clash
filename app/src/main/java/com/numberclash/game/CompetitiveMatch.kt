@@ -39,9 +39,16 @@ class CompetitiveMatch(
     var playerTwoValidMoves: Int = 0
         private set
 
-    private val cardSelectionQueue = ArrayDeque<Pair<PlayerSlot, Int>>()
+    private val cardSelectionQueue = ArrayDeque<QueuedCardPick>()
+
+    private data class QueuedCardPick(
+        val player: PlayerSlot,
+        val milestone: Int,
+        val premiumUnlock: Boolean,
+    )
     private var decisiveWinner: MatchWinner? = null
     private val firedTimedEvents = mutableSetOf<Int>()
+    private val firedScheduledBoostAt = mutableSetOf<Int>()
     private val timedEventDeck = TimedEventDeck(Random(rootRandom.nextLong()))
     var timedEventBanner: String? = null
         private set
@@ -78,6 +85,7 @@ class CompetitiveMatch(
         playerOneValidMoves = 0
         playerTwoValidMoves = 0
         firedTimedEvents.clear()
+        firedScheduledBoostAt.clear()
         timedEventBanner = null
         timedEventDeck.reset()
         maybeFireTimedEvent(GameConfig.MATCH_DURATION_SECONDS)
@@ -106,6 +114,7 @@ class CompetitiveMatch(
         playerOneValidMoves = 0
         playerTwoValidMoves = 0
         firedTimedEvents.clear()
+        firedScheduledBoostAt.clear()
         timedEventBanner = null
         timedEventDeck.reset()
     }
@@ -149,9 +158,10 @@ class CompetitiveMatch(
     fun takeMilestoneReveal(): Int? = milestones.consumeRevealFlash()
 
     fun cardMysteryHintLine(forPlayer: PlayerSlot): String {
-        val personal = secretCardsRemainingPersonal(forPlayer)
-        val global = secretCardsRemainingGlobal()
-        return "?? Card secrets · $personal yours · $global races left"
+        val tiers = GameConfig.PVP_PERSONAL_MILESTONE_TILES.joinToString(" & ")
+        val personalLeft = secretCardsRemainingPersonal(forPlayer)
+        val globalLeft = secretCardsRemainingGlobal()
+        return "Personal: merge $tiers ($personalLeft left for you) · $globalLeft global races"
     }
 
     fun activeEffects(player: PlayerSlot): List<ActiveEffectSnapshot> =
@@ -196,9 +206,11 @@ class CompetitiveMatch(
 
     private fun handleMilestones(player: PlayerSlot, values: List<Int>) {
         for (value in values) {
-            if (milestones.tryClaim(value, player) != null) {
-                cardSelectionQueue.addLast(player to value)
-            }
+            if (milestones.tryClaim(value, player) == null) continue
+            val premium = milestones.registerTierMerge(value, player) || milestones.isGlobalTarget(value)
+            cardSelectionQueue.addLast(
+                QueuedCardPick(player = player, milestone = value, premiumUnlock = premium),
+            )
         }
         if (phase == MatchPhase.Running && cardSelection == null && cardSelectionQueue.isNotEmpty()) {
             beginNextCardSelection()
@@ -206,14 +218,23 @@ class CompetitiveMatch(
     }
 
     private fun beginNextCardSelection() {
-        val (player, milestone) = cardSelectionQueue.removeFirst()
+        val queued = cardSelectionQueue.removeFirst()
         timer.pause()
         phase = MatchPhase.CardSelection
+        val offers = when (queued.milestone) {
+            GameConfig.PVP_SCHEDULED_BOOST_MILESTONE -> cards.generateBoostOnlyOffer()
+            else -> if (queued.premiumUnlock) {
+                cards.generateOffer(trailingPlayer = isTrailing(queued.player))
+            } else {
+                cards.generateLateUnlockOffer()
+            }
+        }
         cardSelection = CardSelectionState(
-            player = player,
-            milestoneValue = milestone,
-            offers = cards.generateOffer(trailingPlayer = isTrailing(player)),
+            player = queued.player,
+            milestoneValue = queued.milestone,
+            offers = offers,
             secondsRemaining = GameConfig.CARD_SELECTION_SECONDS,
+            premiumUnlock = queued.premiumUnlock,
         )
     }
 
@@ -222,10 +243,37 @@ class CompetitiveMatch(
     private fun tickRunningSecond() {
         abilities.tickSecond(boards())
         timer.tick()
+        maybeScheduledBoostPick()
         maybeFireTimedEvent(timer.remainingSeconds)
         if (timer.isExpired) {
             finishByTimer()
         }
+    }
+
+    private fun maybeScheduledBoostPick() {
+        val elapsed = GameConfig.MATCH_DURATION_SECONDS - timer.remainingSeconds
+        val interval = GameConfig.PVP_SCHEDULED_BOOST_PICK_INTERVAL_SECONDS
+        if (elapsed < interval || elapsed % interval != 0) return
+        if (!firedScheduledBoostAt.add(elapsed)) return
+        for (player in PlayerSlot.entries) {
+            cardSelectionQueue.addLast(
+                QueuedCardPick(
+                    player = player,
+                    milestone = GameConfig.PVP_SCHEDULED_BOOST_MILESTONE,
+                    premiumUnlock = true,
+                ),
+            )
+        }
+        timedEventBanner = "${formatRemainingAsClock(timer.remainingSeconds)} — 30s boost pick (self only)"
+        if (phase == MatchPhase.Running && cardSelection == null && cardSelectionQueue.isNotEmpty()) {
+            beginNextCardSelection()
+        }
+    }
+
+    private fun formatRemainingAsClock(remainingSeconds: Int): String {
+        val m = remainingSeconds / 60
+        val s = remainingSeconds % 60
+        return "%d:%02d".format(m, s)
     }
 
     private fun maybeFireTimedEvent(remainingSeconds: Int) {

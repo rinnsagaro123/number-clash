@@ -37,7 +37,8 @@ Open the project in Android Studio (Ladybug or newer), sync Gradle, run on a dev
 - New tiles after a move: start **2**; value rules per `chooseSpawnValue`; position prefers an empty cell **next to** the same number (easier merges).
 
 ### Bluetooth 1v1
-- Hidden tiers, **10s** picks (boost + attack). Clock events at **2:00, 1:30, 1:00, 0:30** with catch-up twists.
+- **Personal (fixed):** each player gets a card pick the **first** time they **merge to 32 and 64**. Who hits that tier **first in the match** gets **stronger** cards; the other player still picks if they merge it too, but **weaker** cards. **Every 30s** of match time: **boost-only** pick per player (no attacks). **Global:** two random **128+** tiers per match (first merge wins the race).
+- Clock events at **2:00, 1:30, 1:00, 0:30** with catch-up twists.
 - Picks **activate immediately** on the right target.
 
 ### Cards

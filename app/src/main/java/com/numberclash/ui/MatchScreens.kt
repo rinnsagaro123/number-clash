@@ -84,7 +84,7 @@ fun MatchStartScreen(
             text = if (singlePlayerOnly) {
                 "Unlimited run. Boost cards on merges to 32+. Surprise every 60s. No attack cards."
             } else {
-                "Solo: unlimited score chase until stuck. Bluetooth: 2:00 PvP with secret tiers and clock events."
+                "Solo: unlimited score chase. Bluetooth: 2:00 · 32 & 64 cards · boost pick every 30s."
             },
             color = Color.White.copy(alpha = 0.65f),
             fontSize = 14.sp,

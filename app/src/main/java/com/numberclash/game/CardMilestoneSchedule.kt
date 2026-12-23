@@ -2,9 +2,7 @@ package com.numberclash.game
 
 import kotlin.random.Random
 
-/**
- * Each match rolls hidden tile values that grant card picks. Values stay secret until claimed.
- */
+/** 1v1 personal tiers are fixed ([GameConfig.PVP_PERSONAL_MILESTONE_TILES]); globals are rolled per match. */
 data class CardMilestoneSchedule(
     val personalTargets: Map<PlayerSlot, Set<Int>>,
     val globalTargets: Set<Int>,
@@ -43,14 +41,9 @@ data class CardMilestoneSchedule(
             )
 
         fun generate(random: Random): CardMilestoneSchedule {
-            val personalOne = GameConfig.PERSONAL_MILESTONE_POOL
-                .shuffled(random)
-                .take(GameConfig.PERSONAL_CARD_MILESTONES_PER_MATCH)
-                .toSet()
-            val personalTwo = GameConfig.PERSONAL_MILESTONE_POOL
-                .shuffled(random)
-                .take(GameConfig.PERSONAL_CARD_MILESTONES_PER_MATCH)
-                .toSet()
+            val personal = GameConfig.PVP_PERSONAL_MILESTONE_TILES.toSet()
+            val personalOne = personal
+            val personalTwo = personal
             val global = GameConfig.GLOBAL_MILESTONE_POOL
                 .shuffled(random)
                 .take(GameConfig.GLOBAL_CARD_MILESTONES_PER_MATCH)
