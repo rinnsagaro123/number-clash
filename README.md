@@ -32,12 +32,12 @@ Open the project in Android Studio (Ladybug or newer), sync Gradle, run on a dev
 
 ### Single player (main menu → Single player)
 - One board · **unlimited time** — run ends only when **no moves left**; personal best score saved locally.
-- **Secret merge tiers** and **?** gifts → **boost-only** card picks (**10s**), activate immediately.
-- **Every 30s** of play time: boost-only pick (timer pauses during pick; no attacks).
-- **Every 60s** of play time: random **minute surprise** (upgrade, lucky spawns, 2× score, or ? drops).
+- **Merge to 32, 64, 128, …** → **boost-only** card pick (**10s**) **each time** that merge happens, activate immediately.
+- **Every 60s** of play time: random **minute surprise** (upgrade, lucky spawns, 2× score, or merge bonus).
+- New tiles after a move: start **2**; with **2** on board spawn **2**; **4** without **2** → **4**; **8** without **2**/**4** → **2**.
 
 ### Bluetooth 1v1
-- Hidden tiers, **?** gifts, **10s** picks (boost + attack). Clock events at **2:00, 1:30, 1:00, 0:30** with catch-up twists.
+- Hidden tiers, **10s** picks (boost + attack). Clock events at **2:00, 1:30, 1:00, 0:30** with catch-up twists.
 - Picks **activate immediately** on the right target.
 
 ### Cards

@@ -190,19 +190,8 @@ class CompetitiveMatch(
             PlayerSlot.Two -> playerTwoValidMoves++
         }
         handleMilestones(player, result.newMilestoneValues)
-        handleMysteryGifts(player, result.mysteryGiftsMerged)
         evaluatePostMoveDefeat()
         return result
-    }
-
-    private fun handleMysteryGifts(player: PlayerSlot, count: Int) {
-        if (count <= 0) return
-        repeat(count) {
-            cardSelectionQueue.addLast(player to GameConfig.MYSTERY_PICK_MILESTONE)
-        }
-        if (phase == MatchPhase.Running && cardSelection == null && cardSelectionQueue.isNotEmpty()) {
-            beginNextCardSelection()
-        }
     }
 
     private fun handleMilestones(player: PlayerSlot, values: List<Int>) {

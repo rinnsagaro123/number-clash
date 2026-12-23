@@ -34,16 +34,13 @@ data class CardMilestoneSchedule(
         personalTargets[PlayerSlot.One]?.size ?: 0
 
     companion object {
-        fun generateSinglePlayer(random: Random): CardMilestoneSchedule {
-            val personal = GameConfig.PERSONAL_MILESTONE_POOL
-                .shuffled(random)
-                .take(GameConfig.SINGLE_PLAYER_PERSONAL_MILESTONES)
-                .toSet()
-            return CardMilestoneSchedule(
-                personalTargets = mapOf(PlayerSlot.One to personal),
+        fun generateSinglePlayer(@Suppress("UNUSED_PARAMETER") random: Random): CardMilestoneSchedule =
+            CardMilestoneSchedule(
+                personalTargets = mapOf(
+                    PlayerSlot.One to GameConfig.SINGLE_PLAYER_MILESTONE_TILES.toSet(),
+                ),
                 globalTargets = emptySet(),
             )
-        }
 
         fun generate(random: Random): CardMilestoneSchedule {
             val personalOne = GameConfig.PERSONAL_MILESTONE_POOL

@@ -89,7 +89,7 @@ class TimedEventDeck(private val random: Random) {
 
 object TimedEventDirector {
     fun openingBanner(): String =
-        "2:00 — Merge ? tiles for surprise cards! Events every 0:30 on the clock."
+        "2:00 — Clock events every 0:30 with catch-up twists!"
 
     fun clockLabel(remainingSeconds: Int): String = when (remainingSeconds) {
         120 -> "2:00"

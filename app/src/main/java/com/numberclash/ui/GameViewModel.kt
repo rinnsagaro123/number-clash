@@ -177,13 +177,6 @@ class GameViewModel : ViewModel() {
     private fun feedbackFromMove(result: MoveResult): GameUiFeedback? {
         if (!result.moved) return null
         val nonce = System.nanoTime()
-        if (result.mysteryGiftsMerged > 0) {
-            return GameUiFeedback(
-                nonce = nonce,
-                kind = FeedbackKind.Milestone,
-                message = "Mystery ? merged — card pick!",
-            )
-        }
         if (result.newMilestoneValues.isNotEmpty()) {
             return GameUiFeedback(
                 nonce = nonce,

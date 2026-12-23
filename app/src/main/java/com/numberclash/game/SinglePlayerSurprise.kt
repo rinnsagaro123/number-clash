@@ -6,7 +6,7 @@ enum class SinglePlayerSurprise {
     UpgradeTop,
     DoubleLucky,
     ScoreFever,
-    MysteryDrop,
+    MergeBonus,
     ;
 
     fun apply(board: BoardManager, abilities: AbilityManager, random: Random): String = when (this) {
@@ -22,9 +22,9 @@ enum class SinglePlayerSurprise {
             abilities.extendDoublePoints(PlayerSlot.One, GameConfig.DOUBLE_POINTS_SECONDS)
             "${GameConfig.DOUBLE_POINTS_SECONDS}s 2× merge score!"
         }
-        MysteryDrop -> {
-            repeat(2) { board.spawnMysteryGift(random) }
-            "Minute surprise — ? tiles dropped on the board!"
+        MergeBonus -> {
+            abilities.addNextMergeBonus(PlayerSlot.One, GameConfig.TIMED_EVENT_MERGE_BONUS_POINTS)
+            "Minute surprise — +${GameConfig.TIMED_EVENT_MERGE_BONUS_POINTS} on your next merge!"
         }
     }
 

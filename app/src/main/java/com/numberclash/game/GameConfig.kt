@@ -38,21 +38,16 @@ object GameConfig {
 
     const val TIMED_EVENT_MERGE_BONUS_POINTS = 16
 
-    /** Surprise ? tile on the board; merge a pair for a card pick. */
-    const val CELL_MYSTERY_GIFT = -2
-    const val MYSTERY_PICK_MILESTONE = 0
-    const val MYSTERY_GIFT_SPAWN_CHANCE = 0.07f
-
-    /** Single-player: pause for boost-only pick on this milestone marker. */
-    const val SINGLE_SCHEDULED_CARD_MILESTONE = -4
-
-    /** Solo (unlimited): boost card pick every N seconds of play time. */
-    const val SINGLE_PLAYER_BOOST_PICK_INTERVAL_SECONDS = 30
-
     /** Solo: random surprise every N seconds of play time. */
     const val SINGLE_PLAYER_SURPRISE_INTERVAL_SECONDS = 60
 
-    const val SINGLE_PLAYER_PERSONAL_MILESTONES = 3
+    /** Solo: each merge that creates one of these tiles opens a boost-only card pick (every time). */
+    val SINGLE_PLAYER_MILESTONE_TILES = listOf(
+        32, 48, 64, 96, 128, 192, 256, 384, 512, 1024, 2048, 4096,
+    )
+
+    /** Lowest spawn tier when rolling new tiles after a move. */
+    const val SPAWN_MIN_VALUE = 2
     const val LUCKY_SPAWN_USES = 1
     const val FREEZE_SECONDS = 4
     const val BLOCK_SECONDS = 7

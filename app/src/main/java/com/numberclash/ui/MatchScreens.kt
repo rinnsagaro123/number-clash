@@ -82,7 +82,7 @@ fun MatchStartScreen(
         Spacer(modifier = Modifier.height(32.dp))
         Text(
             text = if (singlePlayerOnly) {
-                "Unlimited run until the board locks. Boost pick every 30s play time. Surprise every 60s. No attack cards."
+                "Unlimited run. Boost cards on merges to 32+. Surprise every 60s. No attack cards."
             } else {
                 "Solo: unlimited score chase until stuck. Bluetooth: 2:00 PvP with secret tiers and clock events."
             },

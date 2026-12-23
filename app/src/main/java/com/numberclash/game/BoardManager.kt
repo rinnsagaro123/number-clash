@@ -102,7 +102,7 @@ class BoardManager(
         }
         scoreManager.reset()
         repeat(GameConfig.INITIAL_TILE_COUNT) {
-            spawnRandomTile()
+            spawnTileValue(GameConfig.SPAWN_MIN_VALUE)
         }
     }
 
@@ -202,26 +202,35 @@ class BoardManager(
         )
     }
 
-    fun spawnMysteryGift(random: Random = this.random): Boolean {
+    fun spawnRandomTile(luckySpawnActive: Boolean = false): Boolean {
+        val value = if (luckySpawnActive) {
+            val boosted = chooseSpawnValue().coerceAtLeast(4)
+            if (random.nextDouble() < GameConfig.SPAWN_FOUR_PROBABILITY) boosted * 2 else boosted
+        } else {
+            chooseSpawnValue()
+        }
+        return spawnTileValue(value)
+    }
+
+    private fun spawnTileValue(value: Int): Boolean {
         val empty = emptyCells()
         if (empty.isEmpty()) return false
         val (row, col) = empty[random.nextInt(empty.size)]
-        cells[row][col] = GameConfig.CELL_MYSTERY_GIFT
+        cells[row][col] = value
         return true
     }
 
-    fun spawnRandomTile(luckySpawnActive: Boolean = false): Boolean {
-        val empty = emptyCells()
-        if (empty.isEmpty()) return false
-        val (row, col) = empty[random.nextInt(empty.size)]
-        cells[row][col] = when {
-            random.nextFloat() < GameConfig.MYSTERY_GIFT_SPAWN_CHANCE -> GameConfig.CELL_MYSTERY_GIFT
-            luckySpawnActive -> if (random.nextDouble() < GameConfig.SPAWN_FOUR_PROBABILITY) 8 else 4
-            random.nextDouble() < GameConfig.SPAWN_FOUR_PROBABILITY -> 4
-            else -> 2
+    private fun tileValuesOnBoard(): Set<Int> {
+        val values = mutableSetOf<Int>()
+        for (row in cells) {
+            for (value in row) {
+                if (value > 0) values.add(value)
+            }
         }
-        return true
+        return values
     }
+
+    private fun chooseSpawnValue(): Int = chooseSpawnValue(tileValuesOnBoard())
 
     private fun boardsEqual(a: Array<IntArray>, b: Array<IntArray>): Boolean {
         for (row in a.indices) {
@@ -231,6 +240,17 @@ class BoardManager(
     }
 
     companion object {
+        /**
+         * 2 on board → spawn 2. No 2 but 4 on board → spawn 4. No 2/4 but 8 on board → spawn 2.
+         * Higher tiers only (16+) → spawn 2.
+         */
+        internal fun chooseSpawnValue(present: Set<Int>): Int = when {
+            GameConfig.SPAWN_MIN_VALUE in present -> GameConfig.SPAWN_MIN_VALUE
+            4 in present -> 4
+            8 in present -> GameConfig.SPAWN_MIN_VALUE
+            else -> GameConfig.SPAWN_MIN_VALUE
+        }
+
         val MILESTONE_CANDIDATE_VALUES = listOf(
             32, 48, 64, 96, 128, 192, 256, 384, 512, 1024, 2048, 4096,
         )

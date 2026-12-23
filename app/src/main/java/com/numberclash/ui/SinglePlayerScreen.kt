@@ -99,7 +99,7 @@ private fun SinglePlayerStartScreen(
         )
         Spacer(Modifier.height(12.dp))
         Text(
-            "Unlimited time — play until no moves left. Boost-only cards every 30s — no attacks.",
+            "Unlimited time — merge to 32, 64, 128… for boost-only cards (each merge).",
             color = Color.White.copy(alpha = 0.65f),
             fontSize = 14.sp,
             textAlign = TextAlign.Center,

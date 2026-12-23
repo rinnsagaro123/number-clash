@@ -50,12 +50,7 @@ fun CardSelectionOverlay(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        val headline = when (state.milestoneValue) {
-            GameConfig.MYSTERY_PICK_MILESTONE ->
-                if (singlePlayer) "Mystery gift — pick a boost!" else "Mystery gift — pick a card!"
-            GameConfig.SINGLE_SCHEDULED_CARD_MILESTONE -> "0:30 boost pick — choose one!"
-            else -> "Secret tier revealed: ${state.milestoneValue}!"
-        }
+        val headline = "Secret tier revealed: ${state.milestoneValue}!"
         Text(
             text = headline,
             color = accent,

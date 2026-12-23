@@ -48,6 +48,11 @@ class MilestoneManager {
         return value
     }
 
+    /** Solo: toast when a merge triggers a card pick (no once-per-run cap). */
+    fun flashReveal(milestoneValue: Int) {
+        lastRevealedTier = milestoneValue
+    }
+
     private fun tryClaimPersonal(milestoneValue: Int, player: PlayerSlot): PlayerSlot? {
         val key = PersonalClaim(player, milestoneValue)
         if (key in personalClaimed) return null

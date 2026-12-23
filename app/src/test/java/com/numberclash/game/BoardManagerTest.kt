@@ -50,6 +50,23 @@ class BoardManagerTest {
     }
 
     @Test
+    fun spawnValueWhenTwoOnBoard() {
+        assertEquals(2, BoardManager.chooseSpawnValue(setOf(2)))
+        assertEquals(2, BoardManager.chooseSpawnValue(setOf(2, 8)))
+    }
+
+    @Test
+    fun spawnValueWhenFourWithoutTwo() {
+        assertEquals(4, BoardManager.chooseSpawnValue(setOf(4)))
+        assertEquals(4, BoardManager.chooseSpawnValue(setOf(4, 8)))
+    }
+
+    @Test
+    fun spawnValueWhenOnlyEight() {
+        assertEquals(2, BoardManager.chooseSpawnValue(setOf(8)))
+    }
+
+    @Test
     fun dualBoardsAreIndependent() {
         val session = LocalDualBoardSession(seed = 100)
         val p1Before = session.playerOneBoard.snapshot()
