@@ -34,7 +34,7 @@ Open the project in Android Studio (Ladybug or newer), sync Gradle, run on a dev
 - One board · **unlimited time** — run ends only when **no moves left**; personal best score saved locally.
 - **Merge to 32, 64, 128, …** → **boost-only** card pick (**10s**) **each time** that merge happens, activate immediately.
 - **Every 60s** of play time: random **minute surprise** (upgrade, lucky spawns, 2× score, or merge bonus).
-- New tiles after a move: start **2**; with **2** on board spawn **2**; **4** without **2** → **4**; **8** without **2**/**4** → **2**.
+- New tiles after a move: start **2**; value rules per `chooseSpawnValue`; position prefers an empty cell **next to** the same number (easier merges).
 
 ### Bluetooth 1v1
 - Hidden tiers, **10s** picks (boost + attack). Clock events at **2:00, 1:30, 1:00, 0:30** with catch-up twists.

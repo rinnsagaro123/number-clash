@@ -67,6 +67,18 @@ class BoardManagerTest {
     }
 
     @Test
+    fun adjacentEmptyCellsBesideMatchingTile() {
+        val grid = Array(4) { IntArray(4) }
+        grid[1][1] = 2
+        val adjacent = BoardManager.emptyCellsAdjacentToValueForTest(grid, 4, 2)
+        assertTrue((1 to 0) in adjacent)
+        assertTrue((1 to 2) in adjacent)
+        assertTrue((0 to 1) in adjacent)
+        assertTrue((2 to 1) in adjacent)
+        assertFalse((0 to 0) in adjacent)
+    }
+
+    @Test
     fun dualBoardsAreIndependent() {
         val session = LocalDualBoardSession(seed = 100)
         val p1Before = session.playerOneBoard.snapshot()

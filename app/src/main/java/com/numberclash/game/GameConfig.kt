@@ -48,6 +48,9 @@ object GameConfig {
 
     /** Lowest spawn tier when rolling new tiles after a move. */
     const val SPAWN_MIN_VALUE = 2
+
+    /** Prefer empty cells beside a tile with the same value (easier merges). */
+    const val SPAWN_ADJACENT_TO_SAME_VALUE = true
     const val LUCKY_SPAWN_USES = 1
     const val FREEZE_SECONDS = 4
     const val BLOCK_SECONDS = 7

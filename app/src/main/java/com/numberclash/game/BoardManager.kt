@@ -213,12 +213,20 @@ class BoardManager(
     }
 
     private fun spawnTileValue(value: Int): Boolean {
-        val empty = emptyCells()
-        if (empty.isEmpty()) return false
-        val (row, col) = empty[random.nextInt(empty.size)]
+        val candidates = if (GameConfig.SPAWN_ADJACENT_TO_SAME_VALUE) {
+            val beside = emptyCellsAdjacentToValue(value)
+            if (beside.isNotEmpty()) beside else emptyCells()
+        } else {
+            emptyCells()
+        }
+        if (candidates.isEmpty()) return false
+        val (row, col) = candidates[random.nextInt(candidates.size)]
         cells[row][col] = value
         return true
     }
+
+    private fun emptyCellsAdjacentToValue(value: Int): List<Pair<Int, Int>> =
+        findAdjacentEmptyCells(cells, size, value)
 
     private fun tileValuesOnBoard(): Set<Int> {
         val values = mutableSetOf<Int>()
@@ -256,5 +264,39 @@ class BoardManager(
         )
 
         fun isMilestoneValue(value: Int): Boolean = value in MILESTONE_CANDIDATE_VALUES
+
+        internal fun findAdjacentEmptyCells(
+            grid: Array<IntArray>,
+            boardSize: Int,
+            value: Int,
+        ): List<Pair<Int, Int>> {
+            val list = mutableListOf<Pair<Int, Int>>()
+            for (row in 0 until boardSize) {
+                for (col in 0 until boardSize) {
+                    if (grid[row][col] != 0) continue
+                    if (orthogonalNeighbors(boardSize, row, col).any { (r, c) -> grid[r][c] == value }) {
+                        list += row to col
+                    }
+                }
+            }
+            return list
+        }
+
+        private fun orthogonalNeighbors(
+            boardSize: Int,
+            row: Int,
+            col: Int,
+        ): List<Pair<Int, Int>> = listOfNotNull(
+            if (row > 0) row - 1 to col else null,
+            if (row + 1 < boardSize) row + 1 to col else null,
+            if (col > 0) row to col - 1 else null,
+            if (col + 1 < boardSize) row to col + 1 else null,
+        )
+
+        internal fun emptyCellsAdjacentToValueForTest(
+            grid: Array<IntArray>,
+            boardSize: Int,
+            value: Int,
+        ): List<Pair<Int, Int>> = findAdjacentEmptyCells(grid, boardSize, value)
     }
 }
